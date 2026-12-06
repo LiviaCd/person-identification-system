@@ -1,0 +1,11 @@
+# OS / editor junk
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Claude Code local config and installed skills
+.claude/
+.agents/
+skills-lock.json

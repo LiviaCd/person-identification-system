@@ -1,0 +1,90 @@
+@page
+@model PersonIdentificationDashboard.Presentation.Pages.History.IndexModel
+@{
+    ViewData["Title"] = "History";
+}
+
+<div class="page">
+    <div class="page__header">
+        <div>
+            <h1 class="page__title">Identification history</h1>
+            <p class="page__subtitle">@Model.Result.TotalCount attempt(s) recorded.</p>
+        </div>
+        <div class="page__actions">
+            <a class="btn btn-primary" asp-page="/Identify/Index">Run identification</a>
+        </div>
+    </div>
+
+    @if (Model.Result.Items.Count == 0)
+    {
+        <div class="card">
+            <div class="empty-state">
+                <div class="empty-state__title">No identification attempts yet</div>
+                <p>Every attempt &mdash; matched or not &mdash; will show up here.</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data">
+                <thead>
+                    <tr>
+                        <th>Outcome</th>
+                        <th>Person</th>
+                        <th>Confidence</th>
+                        <th>When</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var attempt in Model.Result.Items)
+                    {
+                        <tr>
+                            <td>
+                                @if (attempt.Outcome == "Matched")
+                                {
+                                    <span class="badge badge-success">Matched</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-danger">No match</span>
+                                }
+                            </td>
+                            <td class="cell-primary">
+                                @if (attempt.MatchedPersonId is { } personId)
+                                {
+                                    <a class="link-accent" asp-page="/Persons/Details" asp-route-id="@personId">
+                                        @Model.MatchedPersonNames.GetValueOrDefault(personId, "Unknown")
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span style="color: var(--color-ink-subtle);">&mdash;</span>
+                                }
+                            </td>
+                            <td class="mono">@attempt.Confidence?.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)</td>
+                            <td>@attempt.AttemptedAtUtc.ToLocalTime().ToString("MMM d, yyyy HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.Result.TotalPages > 1)
+        {
+            <div class="pagination">
+                <span>Page @Model.Result.Page of @Model.Result.TotalPages</span>
+                <div class="pagination__controls">
+                    @if (Model.Result.Page > 1)
+                    {
+                        <a class="btn btn-secondary btn-sm" asp-page="/History/Index" asp-route-page="@(Model.Result.Page - 1)">Previous</a>
+                    }
+                    @if (Model.Result.Page < Model.Result.TotalPages)
+                    {
+                        <a class="btn btn-secondary btn-sm" asp-page="/History/Index" asp-route-page="@(Model.Result.Page + 1)">Next</a>
+                    }
+                </div>
+            </div>
+        }
+    }
+</div>

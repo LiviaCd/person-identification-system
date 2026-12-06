@@ -1,0 +1,75 @@
+@page
+@model PersonIdentificationDashboard.Presentation.Pages.Live.IndexModel
+@{
+    ViewData["Title"] = "Live";
+}
+
+<div class="page">
+    <div class="page__header">
+        <div>
+            <h1 class="page__title">Live identification</h1>
+            <p class="page__subtitle">Point a webcam, RTSP stream, or video file at the pipeline and watch it identify faces as they appear.</p>
+        </div>
+    </div>
+
+    <div id="liveError" class="alert alert-danger" style="display:none;"></div>
+
+    <div class="card-grid">
+        <div class="card">
+            <div class="card__title">Video source</div>
+            <form id="startForm">
+                <div class="field">
+                    <label class="field__label" for="videoSource">Source</label>
+                    <input class="input" id="videoSource" name="videoSource" value="0" autocomplete="off" />
+                    <p class="field__hint">
+                        A camera index ("0" for the default webcam), an RTSP/HTTP stream URL, or a path to a video file on the server.
+                    </p>
+                </div>
+                <div class="card__footer" style="justify-content: flex-start; border-top: none; padding-top: 0; margin-top: var(--space-sm);">
+                    <button type="submit" id="startBtn" class="btn btn-primary">Start session</button>
+                    <button type="button" id="stopBtn" class="btn btn-danger" style="display:none;">Stop session</button>
+                </div>
+            </form>
+
+            <div style="margin-top: var(--space-lg);">
+                <div id="liveFrameEmpty" class="empty-state">
+                    <div class="empty-state__title">No session running</div>
+                    <p>Start a session to see the live feed here.</p>
+                </div>
+                <img id="liveFrame" alt="Live feed" style="display:none; width:100%; border-radius: var(--radius-lg); border: 1px solid var(--color-hairline);" />
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card__title">Latest result</div>
+            <div id="liveStatus" class="field__hint" style="margin-bottom: var(--space-md); display:none;">
+                <span id="liveFramesProcessed">0</span> sampled frame(s) processed
+            </div>
+
+            <div id="liveResultEmpty" class="empty-state">
+                <div class="empty-state__title">No result yet</div>
+                <p>Results appear here roughly once per second once a session is running.</p>
+            </div>
+
+            <div id="liveResultPanel" style="display:none;">
+                <div id="liveResultBanner" class="result-panel">
+                    <div class="result-panel__icon" id="liveResultIcon"></div>
+                    <div>
+                        <div class="result-panel__title" id="liveResultTitle"></div>
+                        <div class="result-panel__subtitle" id="liveResultSubtitle"></div>
+                    </div>
+                </div>
+                <div class="confidence">
+                    <div class="confidence__track">
+                        <div class="confidence__fill" id="liveConfidenceFill"></div>
+                    </div>
+                    <div class="confidence__value" id="liveConfidenceValue"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/live.js" asp-append-version="true"></script>
+}

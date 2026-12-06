@@ -1,0 +1,95 @@
+@page
+@model PersonIdentificationDashboard.Presentation.Pages.Identify.IndexModel
+@{
+    ViewData["Title"] = "Identify";
+}
+
+<div class="page">
+    <div class="page__header">
+        <div>
+            <h1 class="page__title">Identify</h1>
+            <p class="page__subtitle">Upload a photo to compare it against every enrolled face.</p>
+        </div>
+    </div>
+
+    @if (Model.ErrorMessage is not null)
+    {
+        <div class="alert alert-danger">@Model.ErrorMessage</div>
+    }
+
+    <div class="card-grid">
+        <div class="card">
+            <div class="card__title">Photo</div>
+            <form method="post" enctype="multipart/form-data">
+                <label class="dropzone" data-dropzone>
+                    <input type="file" name="photo" accept="image/*" required />
+                    <img class="dropzone__preview" data-dropzone-preview alt="" />
+                    <svg class="dropzone__icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 16V4m0 0 4 4m-4-4-4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <div class="dropzone__title" data-dropzone-title>Drop a photo or click to choose</div>
+                    <div class="dropzone__hint">JPG or PNG</div>
+                </label>
+                <div class="card__footer" style="justify-content: flex-start; border-top: none; padding-top: 0; margin-top: var(--space-md);">
+                    <button type="submit" class="btn btn-primary">Run identification</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="card__title">Result</div>
+            @if (Model.Result is null)
+            {
+                <div class="empty-state">
+                    <div class="empty-state__title">No result yet</div>
+                    <p>Upload a photo to see a match here.</p>
+                </div>
+            }
+            else if (Model.Result.IsMatch)
+            {
+                var pct = Math.Clamp(Model.Result.Confidence, 0, 1) * 100;
+                <div class="result-panel result-panel--match">
+                    <div class="result-panel__icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="result-panel__title">
+                            Matched &mdash;
+                            <a class="link-accent" asp-page="/Persons/Details" asp-route-id="@Model.Result.PersonId">@Model.Result.FullName</a>
+                        </div>
+                        <div class="result-panel__subtitle">Same person, high confidence.</div>
+                    </div>
+                </div>
+                <div class="confidence">
+                    <div class="confidence__track">
+                        <div class="confidence__fill confidence__fill--success" style="width: @(pct.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))%"></div>
+                    </div>
+                    <div class="confidence__value">confidence @Model.Result.Confidence.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)</div>
+                </div>
+            }
+            else
+            {
+                var pct = Math.Clamp(Model.Result.Confidence, 0, 1) * 100;
+                <div class="result-panel result-panel--no-match">
+                    <div class="result-panel__icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="result-panel__title">No match found</div>
+                        <div class="result-panel__subtitle">This face does not match any enrolled person.</div>
+                    </div>
+                </div>
+                <div class="confidence">
+                    <div class="confidence__track">
+                        <div class="confidence__fill confidence__fill--danger" style="width: @(pct.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))%"></div>
+                    </div>
+                    <div class="confidence__value">best candidate confidence @Model.Result.Confidence.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)</div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

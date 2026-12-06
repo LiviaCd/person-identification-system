@@ -1,0 +1,117 @@
+@page
+@model PersonIdentificationDashboard.Presentation.Pages.IndexModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="page">
+    <div class="page__header">
+        <div>
+            <h1 class="page__title">Dashboard</h1>
+            <p class="page__subtitle">Overview of enrolled persons and recent identification activity.</p>
+        </div>
+        <div class="page__actions">
+            <a class="btn btn-secondary" asp-page="/Persons/Index">Manage persons</a>
+            <a class="btn btn-primary" asp-page="/Identify/Index">Run identification</a>
+        </div>
+    </div>
+
+    <div class="stat-grid">
+        <div class="stat-tile">
+            <div class="stat-tile__label">Enrolled persons</div>
+            <div class="stat-tile__value">@Model.TotalPersons</div>
+        </div>
+        <div class="stat-tile">
+            <div class="stat-tile__label">Identification attempts</div>
+            <div class="stat-tile__value">@Model.TotalIdentifications</div>
+        </div>
+        <div class="stat-tile">
+            <div class="stat-tile__label">Match rate</div>
+            <div class="stat-tile__value stat-tile__value--accent">@Model.MatchRatePercent%</div>
+        </div>
+    </div>
+
+    <div class="card-grid">
+        <div class="card">
+            <div class="card__title">Recently enrolled</div>
+            @if (Model.RecentPersons.Count == 0)
+            {
+                <div class="empty-state">
+                    <div class="empty-state__title">No one is enrolled yet</div>
+                    <p>Register a person to start building the gallery.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                            <tr>
+                                <th>Person</th>
+                                <th>Faces</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var person in Model.RecentPersons)
+                            {
+                                <tr>
+                                    <td class="cell-primary">
+                                        <a asp-page="/Persons/Details" asp-route-id="@person.Id" class="person-cell">
+                                            <span class="avatar">@person.FullName.Substring(0, 1).ToUpperInvariant()</span>
+                                            @person.FullName
+                                        </a>
+                                    </td>
+                                    <td>@person.EnrolledFaceCount</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        <div class="card">
+            <div class="card__title">Recent identifications</div>
+            @if (Model.RecentAttempts.Count == 0)
+            {
+                <div class="empty-state">
+                    <div class="empty-state__title">No identification attempts yet</div>
+                    <p>Try identifying a photo to see results here.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                            <tr>
+                                <th>Outcome</th>
+                                <th>Confidence</th>
+                                <th>When</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var attempt in Model.RecentAttempts)
+                            {
+                                <tr>
+                                    <td>
+                                        @if (attempt.Outcome == "Matched")
+                                        {
+                                            <span class="badge badge-success">Matched</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge-danger">No match</span>
+                                        }
+                                    </td>
+                                    <td class="mono">@attempt.Confidence?.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)</td>
+                                    <td>@attempt.AttemptedAtUtc.ToLocalTime().ToString("MMM d, HH:mm")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

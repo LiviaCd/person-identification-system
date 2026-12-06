@@ -1,0 +1,110 @@
+@page
+@model PersonIdentificationDashboard.Presentation.Pages.Persons.IndexModel
+@{
+    ViewData["Title"] = "Persons";
+}
+
+<div class="page">
+    <div class="page__header">
+        <div>
+            <h1 class="page__title">Persons</h1>
+            <p class="page__subtitle">@Model.Result.TotalCount enrolled &middot; each can hold several face templates.</p>
+        </div>
+    </div>
+
+    @if (Model.SuccessMessage is not null)
+    {
+        <div class="alert alert-success">@Model.SuccessMessage</div>
+    }
+
+    <div class="card-grid">
+        <div class="card">
+            <div class="card__title">Register a person</div>
+            <form method="post">
+                <div class="field">
+                    <label class="field__label" asp-for="NewPerson.FullName">Full name</label>
+                    <input class="input" asp-for="NewPerson.FullName" placeholder="e.g. Ada Lovelace" autocomplete="off" />
+                    <span class="field-validation-error" asp-validation-for="NewPerson.FullName"></span>
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="NewPerson.ExternalReference">External reference <span class="field__hint" style="display:inline">(optional)</span></label>
+                    <input class="input" asp-for="NewPerson.ExternalReference" placeholder="e.g. employee ID" autocomplete="off" />
+                    <span class="field-validation-error" asp-validation-for="NewPerson.ExternalReference"></span>
+                </div>
+                <div class="card__footer" style="justify-content: flex-start; border-top: none; padding-top: 0; margin-top: var(--space-sm);">
+                    <button type="submit" class="btn btn-primary">Register person</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="card__title">All persons</div>
+            @if (Model.Result.Items.Count == 0)
+            {
+                <div class="empty-state">
+                    <div class="empty-state__title">No one is enrolled yet</div>
+                    <p>Use the form to register the first person.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                            <tr>
+                                <th>Person</th>
+                                <th>Faces</th>
+                                <th>Enrolled</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var person in Model.Result.Items)
+                            {
+                                <tr>
+                                    <td class="cell-primary">
+                                        <a asp-page="/Persons/Details" asp-route-id="@person.Id" class="person-cell">
+                                            <span class="avatar">@person.FullName.Substring(0, 1).ToUpperInvariant()</span>
+                                            @person.FullName
+                                        </a>
+                                    </td>
+                                    <td>
+                                        @if (person.EnrolledFaceCount > 0)
+                                        {
+                                            <span class="badge badge-success">@person.EnrolledFaceCount</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge-neutral">none</span>
+                                        }
+                                    </td>
+                                    <td>@person.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</td>
+                                    <td class="cell-actions">
+                                        <a class="btn btn-secondary btn-sm" asp-page="/Persons/Details" asp-route-id="@person.Id">View</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @if (Model.Result.TotalPages > 1)
+                {
+                    <div class="pagination">
+                        <span>Page @Model.Result.Page of @Model.Result.TotalPages</span>
+                        <div class="pagination__controls">
+                            @if (Model.Result.Page > 1)
+                            {
+                                <a class="btn btn-secondary btn-sm" asp-page="/Persons/Index" asp-route-page="@(Model.Result.Page - 1)">Previous</a>
+                            }
+                            @if (Model.Result.Page < Model.Result.TotalPages)
+                            {
+                                <a class="btn btn-secondary btn-sm" asp-page="/Persons/Index" asp-route-page="@(Model.Result.Page + 1)">Next</a>
+                            }
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>

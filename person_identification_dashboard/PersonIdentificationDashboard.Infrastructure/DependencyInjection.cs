@@ -1,0 +1,25 @@
+using FaceAiSharp;
+using Microsoft.Extensions.DependencyInjection;
+using PersonIdentificationDashboard.Application.Common.Interfaces;
+using PersonIdentificationDashboard.Application.LiveIdentification;
+using PersonIdentificationDashboard.Infrastructure.Common;
+using PersonIdentificationDashboard.Infrastructure.FaceRecognition;
+using PersonIdentificationDashboard.Infrastructure.Video;
+
+namespace PersonIdentificationDashboard.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services)
+    {
+        services.AddSingleton(_ => FaceAiSharpBundleFactory.CreateFaceDetectorWithLandmarks());
+        services.AddSingleton(_ => FaceAiSharpBundleFactory.CreateFaceEmbeddingsGenerator());
+        services.AddSingleton<IFaceRecognitionService, FaceAiSharpFaceRecognitionService>();
+        services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
+
+        services.AddSingleton<IVideoFrameSourceFactory, OpenCvVideoFrameSourceFactory>();
+        services.AddSingleton<ILiveIdentificationSessionManager, LiveIdentificationSessionManager>();
+
+        return services;
+    }
+}

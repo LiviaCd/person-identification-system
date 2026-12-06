@@ -1,0 +1,80 @@
+@page "{id:guid}"
+@model PersonIdentificationDashboard.Presentation.Pages.Persons.DetailsModel
+@{
+    ViewData["Title"] = Model.Person.FullName;
+}
+
+<div class="page">
+    <div class="page__header">
+        <div>
+            <p class="page__subtitle"><a class="link-accent" asp-page="/Persons/Index">&larr; Persons</a></p>
+            <h1 class="page__title">@Model.Person.FullName</h1>
+            <p class="page__subtitle">
+                Enrolled @Model.Person.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy")
+                @if (!string.IsNullOrWhiteSpace(Model.Person.ExternalReference))
+                {
+                    <text>&middot; ref <span class="mono">@Model.Person.ExternalReference</span></text>
+                }
+            </p>
+        </div>
+        <div class="page__actions">
+            <form method="post" asp-page-handler="Delete" data-confirm="Remove @Model.Person.FullName and all enrolled faces? This cannot be undone.">
+                <button type="submit" class="btn btn-danger">Delete person</button>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.SuccessMessage is not null)
+    {
+        <div class="alert alert-success">@Model.SuccessMessage</div>
+    }
+    @if (Model.ErrorMessage is not null)
+    {
+        <div class="alert alert-danger">@Model.ErrorMessage</div>
+    }
+
+    <div class="card-grid">
+        <div class="card">
+            <div class="card__title">Enroll a face</div>
+            <p class="field__hint" style="margin-bottom: var(--space-md);">
+                Upload a clear, front-facing photo. One detectable face is used per photo.
+            </p>
+            <form method="post" asp-page-handler="Enroll" enctype="multipart/form-data">
+                <label class="dropzone" data-dropzone>
+                    <input type="file" name="photo" accept="image/*" required />
+                    <img class="dropzone__preview" data-dropzone-preview alt="" />
+                    <svg class="dropzone__icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 16V4m0 0 4 4m-4-4-4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <div class="dropzone__title" data-dropzone-title>Drop a photo or click to choose</div>
+                    <div class="dropzone__hint">JPG or PNG</div>
+                </label>
+                <div class="card__footer" style="justify-content: flex-start; border-top: none; padding-top: 0; margin-top: var(--space-md);">
+                    <button type="submit" class="btn btn-primary">Enroll face</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="card__title">Enrolled faces</div>
+            @if (Model.Person.EnrolledFaceCount == 0)
+            {
+                <div class="empty-state">
+                    <div class="empty-state__title">No faces enrolled yet</div>
+                    <p>Upload a photo to enroll the first one.</p>
+                </div>
+            }
+            else
+            {
+                <div class="stat-tile" style="text-align:center;">
+                    <div class="stat-tile__label">Face templates</div>
+                    <div class="stat-tile__value stat-tile__value--success">@Model.Person.EnrolledFaceCount</div>
+                </div>
+                <p class="field__hint" style="margin-top: var(--space-md);">
+                    Each template improves identification robustness across lighting and angle.
+                    Templates store only a numeric embedding &mdash; not the original photo.
+                </p>
+            }
+        </div>
+    </div>
+</div>

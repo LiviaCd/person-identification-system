@@ -1,0 +1,22 @@
+namespace PersonIdentificationDashboard.Application.LiveIdentification;
+
+/// <summary>
+/// Runs identification continuously against a live video source (webcam, RTSP/HTTP stream,
+/// or file) in the background, re-using the same per-photo identification pipeline on a
+/// sampled interval. Implemented in Infrastructure; sessions are in-memory and ephemeral
+/// since a live feed is operational state, not business data worth persisting.
+/// </summary>
+public interface ILiveIdentificationSessionManager
+{
+    /// <summary>Opens <paramref name="videoSource"/> and starts identifying in the background. Throws if the source cannot be opened.</summary>
+    Guid StartSession(string videoSource);
+
+    /// <summary>The latest frame and identification result for a session, or null if the id is unknown.</summary>
+    LiveSessionSnapshot? GetSnapshot(Guid sessionId);
+
+    /// <summary>The most recently captured frame as JPEG bytes, or null if none yet / unknown session.</summary>
+    byte[]? GetLatestFrame(Guid sessionId);
+
+    /// <summary>Stops and disposes a session. Returns false if the id was unknown.</summary>
+    bool StopSession(Guid sessionId);
+}

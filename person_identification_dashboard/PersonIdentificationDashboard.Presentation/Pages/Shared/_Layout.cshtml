@@ -1,0 +1,46 @@
+@{
+    string IsActive(string page) => ViewContext.RouteData.Values["page"]?.ToString()?.StartsWith(page, StringComparison.OrdinalIgnoreCase) == true
+        ? "topnav__link topnav__link--active"
+        : "topnav__link";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] &middot; Identity</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="topnav">
+        <div class="topnav__inner">
+            <a class="topnav__brand" asp-page="/Index">
+                <span class="topnav__brand-mark" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4.5a3 3 0 1 1 0 6 3 3 0 0 1 0-6ZM6.5 17.2a6 6 0 0 1 11 0 8 8 0 0 1-11 0Z" fill="white"/>
+                    </svg>
+                </span>
+                Identity
+            </a>
+            <nav class="topnav__links">
+                <a class="@IsActive("/Index")" asp-page="/Index">Dashboard</a>
+                <a class="@IsActive("/Persons")" asp-page="/Persons/Index">Persons</a>
+                <a class="@IsActive("/Identify")" asp-page="/Identify/Index">Identify</a>
+                <a class="@IsActive("/Live")" asp-page="/Live/Index">Live</a>
+                <a class="@IsActive("/History")" asp-page="/History/Index">History</a>
+            </nav>
+        </div>
+    </header>
+
+    <main role="main">
+        @RenderBody()
+    </main>
+
+    <footer class="app-footer">
+        Person Identification Dashboard &mdash; face recognition runs locally, nothing leaves this server.
+    </footer>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
