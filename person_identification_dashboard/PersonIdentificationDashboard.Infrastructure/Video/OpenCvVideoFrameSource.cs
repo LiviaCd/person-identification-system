@@ -11,11 +11,16 @@ namespace PersonIdentificationDashboard.Infrastructure.Video;
 /// </summary>
 public sealed class OpenCvVideoFrameSource : IVideoFrameSource
 {
+    private const int CameraWidth = 640;
+    private const int CameraHeight = 480;
+    private const int PreviewJpegQuality = 70;
+
     private readonly VideoCapture _capture;
 
     public OpenCvVideoFrameSource(string source)
     {
-        _capture = int.TryParse(source, out var deviceIndex)
+        var isCamera = int.TryParse(source, out var deviceIndex);
+        _capture = isCamera
             ? new VideoCapture(deviceIndex)
             : new VideoCapture(source);
 
@@ -24,7 +29,22 @@ public sealed class OpenCvVideoFrameSource : IVideoFrameSource
             _capture.Dispose();
             throw new VideoSourceNotAvailableException(source);
         }
+
+        if (isCamera)
+        {
+            // Requests only: a camera or capture backend may ignore any of these.
+            _capture.Set(VideoCaptureProperties.FrameWidth, CameraWidth);
+            _capture.Set(VideoCaptureProperties.FrameHeight, CameraHeight);
+            _capture.Set(VideoCaptureProperties.BufferSize, 1);
+        }
+        else if (File.Exists(source))
+        {
+            var fps = _capture.Fps;
+            FrameInterval = TimeSpan.FromSeconds(1 / (fps is > 0 and <= 240 ? fps : 25));
+        }
     }
+
+    public TimeSpan? FrameInterval { get; }
 
     public bool TryReadFrame(out VideoFrame frame)
     {
@@ -35,7 +55,7 @@ public sealed class OpenCvVideoFrameSource : IVideoFrameSource
             return false;
         }
 
-        Cv2.ImEncode(".jpg", mat, out var jpegBytes);
+        Cv2.ImEncode(".jpg", mat, out var jpegBytes, new ImageEncodingParam(ImwriteFlags.JpegQuality, PreviewJpegQuality));
 
         // OpenCV decodes frames as BGR; ImageSharp's Rgb24 (used downstream by FaceAiSharp)
         // expects RGB, so the channel order has to be swapped before the raw copy below.

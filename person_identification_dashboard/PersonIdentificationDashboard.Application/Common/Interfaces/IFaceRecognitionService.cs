@@ -10,12 +10,13 @@ public interface IFaceRecognitionService
     Task<FaceExtractionResult> ExtractEmbeddingAsync(Stream imageStream, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Same as <see cref="ExtractEmbeddingAsync"/>, but takes an image that is already decoded
-    /// into raw pixels. Lets a caller that already has decoded pixel data (e.g. a video frame
-    /// read straight from a camera) skip an otherwise pointless encode/decode round trip
-    /// through a compressed image format.
+    /// Finds the faces in an already-decoded image (e.g. a video frame read straight from a
+    /// camera) without identifying them. Much cheaper than generating embeddings.
     /// </summary>
-    Task<FaceExtractionResult> ExtractEmbeddingFromRawFrameAsync(RawImageFrame frame, CancellationToken cancellationToken);
+    Task<IReadOnlyList<DetectedFace>> DetectFacesAsync(RawImageFrame frame, CancellationToken cancellationToken);
+
+    /// <summary>Generates the embedding of one face returned by <see cref="DetectFacesAsync"/> for the same frame.</summary>
+    Task<float[]> GenerateEmbeddingAsync(RawImageFrame frame, DetectedFace face, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -23,6 +24,14 @@ public interface IFaceRecognitionService
 /// row-major, no row padding -- <c>PixelData.Length == Width * Height * 3</c>).
 /// </summary>
 public sealed record RawImageFrame(byte[] PixelData, int Width, int Height);
+
+/// <summary>A rectangle in pixels.</summary>
+public sealed record FaceBox(float X, float Y, float Width, float Height);
+
+public sealed record FacePoint(float X, float Y);
+
+/// <summary>Where a face is, plus the landmarks needed to align it before embedding.</summary>
+public sealed record DetectedFace(FaceBox Box, IReadOnlyList<FacePoint> Landmarks);
 
 /// <summary>
 /// Result of trying to extract a face embedding from an image. <see cref="Embedding"/>

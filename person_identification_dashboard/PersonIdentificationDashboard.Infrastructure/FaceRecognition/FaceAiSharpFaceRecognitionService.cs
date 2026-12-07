@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using FaceAiSharp;
+using Microsoft.Extensions.Logging;
 using PersonIdentificationDashboard.Application.Common.Interfaces;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
@@ -12,19 +14,23 @@ namespace PersonIdentificationDashboard.Infrastructure.FaceRecognition;
 /// real face detection and landmark-based alignment before generating the embedding, so it
 /// works on arbitrary photos, not just pre-cropped face images.
 ///
-/// When several faces appear in one photo, the largest/most confident one is treated as the
-/// subject; this is a reasonable default for enrollment and identification photos where one
-/// person is expected to be in frame.
+/// For enrollment and identification photos, where one person is expected, the most confident
+/// face is treated as the subject. For video, detection and embedding are separate steps so that
+/// every face can be located often and identified only when needed.
 /// </summary>
 public sealed class FaceAiSharpFaceRecognitionService : IFaceRecognitionService
 {
     private readonly IFaceDetectorWithLandmarks _detector;
     private readonly IFaceEmbeddingsGenerator _embeddingsGenerator;
 
+    private readonly ILogger<FaceAiSharpFaceRecognitionService> _logger;
+
     public FaceAiSharpFaceRecognitionService(
         IFaceDetectorWithLandmarks detector,
-        IFaceEmbeddingsGenerator embeddingsGenerator)
+        IFaceEmbeddingsGenerator embeddingsGenerator,
+        ILogger<FaceAiSharpFaceRecognitionService> logger)
     {
+        _logger = logger;
         _detector = detector;
         _embeddingsGenerator = embeddingsGenerator;
     }
@@ -35,10 +41,37 @@ public sealed class FaceAiSharpFaceRecognitionService : IFaceRecognitionService
         return ExtractEmbedding(image);
     }
 
-    public Task<FaceExtractionResult> ExtractEmbeddingFromRawFrameAsync(RawImageFrame frame, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<DetectedFace>> DetectFacesAsync(RawImageFrame frame, CancellationToken cancellationToken)
     {
         using var image = Image.LoadPixelData<Rgb24>(frame.PixelData, frame.Width, frame.Height);
-        return Task.FromResult(ExtractEmbedding(image));
+
+        var timer = Stopwatch.StartNew();
+        var faces = _detector.DetectFaces(image);
+        _logger.LogDebug(
+            "Face detection on {Width}x{Height} took {ElapsedMs} ms, {FaceCount} face(s)",
+            image.Width, image.Height, timer.ElapsedMilliseconds, faces.Count);
+
+        IReadOnlyList<DetectedFace> detected = faces
+            .Where(f => f.Landmarks is { Count: > 0 })
+            .Select(f => new DetectedFace(
+                new FaceBox(f.Box.X, f.Box.Y, f.Box.Width, f.Box.Height),
+                f.Landmarks!.Select(p => new FacePoint(p.X, p.Y)).ToArray()))
+            .ToArray();
+
+        return Task.FromResult(detected);
+    }
+
+    public Task<float[]> GenerateEmbeddingAsync(RawImageFrame frame, DetectedFace face, CancellationToken cancellationToken)
+    {
+        // Alignment rewrites the image in place, so it works on a fresh copy of the frame.
+        using var image = Image.LoadPixelData<Rgb24>(frame.PixelData, frame.Width, frame.Height);
+
+        var timer = Stopwatch.StartNew();
+        _embeddingsGenerator.AlignFaceUsingLandmarks(image, face.Landmarks.Select(p => new PointF(p.X, p.Y)).ToArray());
+        var embedding = _embeddingsGenerator.GenerateEmbedding(image);
+        _logger.LogDebug("Face embedding took {ElapsedMs} ms", timer.ElapsedMilliseconds);
+
+        return Task.FromResult(embedding);
     }
 
     private FaceExtractionResult ExtractEmbedding(Image<Rgb24> image)

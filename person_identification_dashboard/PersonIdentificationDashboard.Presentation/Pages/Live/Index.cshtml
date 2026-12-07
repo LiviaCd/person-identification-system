@@ -36,36 +36,25 @@
                     <div class="empty-state__title">No session running</div>
                     <p>Start a session to see the live feed here.</p>
                 </div>
-                <img id="liveFrame" alt="Live feed" style="display:none; width:100%; border-radius: var(--radius-lg); border: 1px solid var(--color-hairline);" />
+                <div class="live-view">
+                    <img id="liveFrame" class="live-view__image" alt="Live feed" style="display:none;" />
+                    <div id="liveOverlay" class="live-view__overlay"></div>
+                </div>
             </div>
         </div>
 
         <div class="card">
-            <div class="card__title">Latest result</div>
+            <div class="card__title">Faces in view</div>
             <div id="liveStatus" class="field__hint" style="margin-bottom: var(--space-md); display:none;">
                 <span id="liveFramesProcessed">0</span> sampled frame(s) processed
             </div>
 
             <div id="liveResultEmpty" class="empty-state">
-                <div class="empty-state__title">No result yet</div>
-                <p>Results appear here roughly once per second once a session is running.</p>
+                <div class="empty-state__title">No face in view</div>
+                <p>Every face in the video appears here, listed from left to right.</p>
             </div>
 
-            <div id="liveResultPanel" style="display:none;">
-                <div id="liveResultBanner" class="result-panel">
-                    <div class="result-panel__icon" id="liveResultIcon"></div>
-                    <div>
-                        <div class="result-panel__title" id="liveResultTitle"></div>
-                        <div class="result-panel__subtitle" id="liveResultSubtitle"></div>
-                    </div>
-                </div>
-                <div class="confidence">
-                    <div class="confidence__track">
-                        <div class="confidence__fill" id="liveConfidenceFill"></div>
-                    </div>
-                    <div class="confidence__value" id="liveConfidenceValue"></div>
-                </div>
-            </div>
+            <div id="liveResultList"></div>
         </div>
     </div>
 </div>

@@ -1,0 +1,16 @@
+services:
+  dashboard:
+    build:
+      context: .
+      dockerfile: PersonIdentificationDashboard.Presentation/Dockerfile
+    image: person-identification-dashboard
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__Default: "Data Source=/app/data/person_identification.db"
+    volumes:
+      - dashboard-data:/app/data
+
+volumes:
+  dashboard-data:

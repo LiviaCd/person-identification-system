@@ -10,5 +10,6 @@ public sealed record LiveSessionSnapshot(
     DateTimeOffset StartedAtUtc,
     int FramesProcessed,
     bool HasFrame,
-    IdentificationResultDto? LatestResult,
-    DateTimeOffset? LatestResultAtUtc);
+    IReadOnlyList<TrackedFaceDto> LatestFaces,
+    DateTimeOffset? LatestResultAtUtc,
+    double LatestFacesAgeMs);

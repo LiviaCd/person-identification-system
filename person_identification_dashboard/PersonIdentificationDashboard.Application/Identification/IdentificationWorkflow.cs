@@ -50,4 +50,43 @@ public sealed class IdentificationWorkflow(
 
         return new IdentificationResultDto(match.IsMatch, match.PersonId, matchedPersonName, match.Confidence);
     }
+
+    /// <summary>
+    /// Identifies one tracked face of a video session and records it in the history if due.
+    /// </summary>
+    public async Task IdentifyTrackAsync(
+        float[] embedding,
+        FaceTracker tracker,
+        FaceTracker.IdentificationRequest request,
+        AttemptLogThrottle throttle,
+        CancellationToken cancellationToken)
+    {
+        var allTemplates = await personRepository.GetAllFaceTemplatesAsync(cancellationToken);
+        var match = FaceMatcher.FindBestMatch(FaceEmbedding.Create(embedding), allTemplates);
+
+        var person = match.PersonId is { } id
+            ? await personRepository.GetByIdAsync(id, cancellationToken)
+            : null;
+
+        var now = dateTimeProvider.UtcNow;
+        if (!tracker.Assign(request, match.PersonId, person?.FullName, match.Confidence, now))
+        {
+            return;
+        }
+
+        // Record what the track now says, unless this result is still waiting for confirmation.
+        var track = request.Track;
+        if (track.PersonId != match.PersonId)
+        {
+            return;
+        }
+
+        if (throttle.ShouldLog(match.PersonId, now))
+        {
+            identificationAttemptRepository.Add(match.PersonId is { } matchedId
+                ? IdentificationAttempt.Matched(matchedId, match.Confidence, now)
+                : IdentificationAttempt.NoMatch(match.Confidence, now));
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+    }
 }

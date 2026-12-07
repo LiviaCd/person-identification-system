@@ -1,34 +1,36 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Threading.Channels;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using PersonIdentificationDashboard.Application.Common.Exceptions;
 using PersonIdentificationDashboard.Application.Common.Interfaces;
 using PersonIdentificationDashboard.Application.Identification;
-using PersonIdentificationDashboard.Application.Identification.Commands.IdentifyPersonFromRawFrame;
+using PersonIdentificationDashboard.Application.Identification.Commands.IdentifyTrack;
+using PersonIdentificationDashboard.Application.Identification.Commands.TrackFaces;
 using PersonIdentificationDashboard.Application.LiveIdentification;
 
 namespace PersonIdentificationDashboard.Infrastructure.Video;
 
 /// <summary>
-/// Samples a video source on a fixed interval and runs each sampled frame through the same
-/// identification/matching/logging logic used for single-photo identification (via
-/// <see cref="IdentifyPersonFromRawFrameCommand"/>, which skips the JPEG round trip a photo
-/// upload needs since the frame is already decoded). Sessions live only in memory: a
-/// background <see cref="Task"/> per session reads frames in a loop and a request thread polls
-/// <see cref="GetSnapshot"/>/<see cref="GetLatestFrame"/> for the result.
+/// Runs three activities per session. The capture loop reads the video source at its own speed
+/// and publishes every frame for the preview. The detection loop takes only the newest frame and
+/// locates every face in it. Identification, which is much slower, runs beside it for one face at
+/// a time, so neither the video nor the face positions wait for it. Sessions live only in memory.
 ///
-/// Each sampled identification still runs through the normal MediatR pipeline, so every
-/// sampled frame (matched or not) is written to <c>IdentificationAttempts</c> exactly like a
-/// single-photo identification would be -- a live session run for a long time will keep adding
-/// rows at roughly one per <see cref="IdentificationInterval"/>.
+/// History rows are limited to one per person per <see cref="HistoryInterval"/>, so the short
+/// identification interval does not flood <c>IdentificationAttempts</c>.
 /// </summary>
 public sealed class LiveIdentificationSessionManager(
     IVideoFrameSourceFactory frameSourceFactory,
     IServiceScopeFactory scopeFactory,
     ILogger<LiveIdentificationSessionManager> logger) : ILiveIdentificationSessionManager, IDisposable
 {
-    private static readonly TimeSpan IdentificationInterval = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan DetectionInterval = TimeSpan.FromMilliseconds(40);
+    private static readonly TimeSpan HistoryInterval = TimeSpan.FromSeconds(5);
+
+    private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(5);
 
     private readonly ConcurrentDictionary<Guid, Session> _sessions = new();
 
@@ -37,18 +39,58 @@ public sealed class LiveIdentificationSessionManager(
         var frameSource = frameSourceFactory.Open(videoSource);
 
         var sessionId = Guid.NewGuid();
-        var cts = new CancellationTokenSource();
-        var session = new Session(frameSource, cts, DateTimeOffset.UtcNow);
+        var session = new Session(frameSource, new CancellationTokenSource(), DateTimeOffset.UtcNow);
         _sessions[sessionId] = session;
 
-        session.LoopTask = Task.Run(() => RunLoopAsync(sessionId, session, cts.Token));
+        session.LoopTask = Task.Run(() => RunSessionAsync(sessionId, session));
 
         return sessionId;
     }
 
-    private async Task RunLoopAsync(Guid sessionId, Session session, CancellationToken cancellationToken)
+    private async Task RunSessionAsync(Guid sessionId, Session session)
     {
-        var lastIdentifiedAt = DateTimeOffset.MinValue;
+        // Holds only the newest frame: older ones are dropped while recognition is busy.
+        var pending = Channel.CreateBounded<CapturedFrame>(
+            new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropOldest });
+        var token = session.Cts.Token;
+
+        // Reading blocks, so capture gets its own thread.
+        var capture = Task.Factory.StartNew(
+            () => RunCaptureLoop(session, pending.Writer, token),
+            CancellationToken.None,
+            TaskCreationOptions.LongRunning,
+            TaskScheduler.Default);
+
+        try
+        {
+            await RunRecognitionLoopAsync(session, pending.Reader, token);
+            await capture; // surfaces capture errors
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected when StopSession cancels the token.
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Live identification session {SessionId} stopped unexpectedly", sessionId);
+            session.ErrorMessage = ex.Message;
+            await session.Cts.CancelAsync();
+        }
+        finally
+        {
+            // The source is released only after the capture loop has stopped reading from it.
+            await capture.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            session.FrameSource.Dispose();
+            session.CompleteFrames();
+            session.IsRunning = false;
+        }
+    }
+
+    private static void RunCaptureLoop(Session session, ChannelWriter<CapturedFrame> pending, CancellationToken cancellationToken)
+    {
+        var frameInterval = session.FrameSource.FrameInterval;
+        var clock = Stopwatch.StartNew();
+        var nextFrameDue = TimeSpan.Zero;
 
         try
         {
@@ -59,48 +101,84 @@ public sealed class LiveIdentificationSessionManager(
                     break; // end of stream (e.g. a video file finished)
                 }
 
-                session.LatestFrame = frame.JpegBytes;
+                session.PublishFrame(frame.JpegBytes);
+                pending.TryWrite(new CapturedFrame(frame.Raw, DateTimeOffset.UtcNow));
 
-                var now = DateTimeOffset.UtcNow;
-                if (now - lastIdentifiedAt >= IdentificationInterval)
+                if (frameInterval is { } interval)
                 {
-                    lastIdentifiedAt = now;
-                    await IdentifyFrameAsync(session, frame.Raw, cancellationToken);
+                    nextFrameDue += interval;
+                    var wait = nextFrameDue - clock.Elapsed;
+                    if (wait > TimeSpan.Zero)
+                    {
+                        cancellationToken.WaitHandle.WaitOne(wait);
+                    }
                 }
             }
         }
-        catch (OperationCanceledException)
-        {
-            // Expected when StopSession cancels the token.
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Live identification session {SessionId} stopped unexpectedly", sessionId);
-            session.ErrorMessage = ex.Message;
-        }
         finally
         {
-            session.IsRunning = false;
+            pending.TryComplete();
         }
     }
 
-    private async Task IdentifyFrameAsync(Session session, RawImageFrame rawFrame, CancellationToken cancellationToken)
+    private async Task RunRecognitionLoopAsync(Session session, ChannelReader<CapturedFrame> pending, CancellationToken cancellationToken)
     {
-        using var scope = scopeFactory.CreateScope();
-        var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+        var identification = Task.CompletedTask;
 
         try
         {
-            var result = await sender.Send(new IdentifyPersonFromRawFrameCommand(rawFrame), cancellationToken);
-            session.LatestResult = result;
-            session.LatestResultAtUtc = DateTimeOffset.UtcNow;
-        }
-        catch (FaceNotDetectedException)
-        {
-            // Most sampled frames won't have a clear, detectable face; just skip this tick.
-        }
+            while (await pending.WaitToReadAsync(cancellationToken))
+            {
+                if (!pending.TryRead(out var captured))
+                {
+                    continue;
+                }
 
-        session.FramesProcessedCount++;
+                var (frame, capturedAt) = captured;
+                var elapsed = Stopwatch.StartNew();
+                await SendAsync(new TrackFacesCommand(frame, session.Tracker, capturedAt), cancellationToken);
+                session.LatestFaces = session.Tracker.Visible(frame.Width, frame.Height);
+                session.LatestResultAtUtc = DateTimeOffset.UtcNow;
+                session.LatestCapturedAtUtc = capturedAt;
+                session.FramesProcessedCount++;
+
+                logger.LogDebug(
+                    "Live frame with {FaceCount} face(s) processed in {ElapsedMs} ms",
+                    session.LatestFaces.Count, elapsed.ElapsedMilliseconds);
+
+                if (identification.IsCompleted)
+                {
+                    await identification; // surfaces its errors
+
+                    var request = session.Tracker.NextToIdentify(
+                        DateTimeOffset.UtcNow, face => FaceQuality.IsGoodEnough(frame, face));
+                    if (request is not null)
+                    {
+                        var command = new IdentifyTrackCommand(frame, request, session.Tracker, session.HistoryThrottle);
+                        identification = Task.Run(() => SendAsync(command, cancellationToken), cancellationToken);
+                    }
+                }
+
+                var wait = DetectionInterval - elapsed.Elapsed;
+                if (wait > TimeSpan.Zero)
+                {
+                    await Task.Delay(wait, cancellationToken);
+                }
+            }
+
+            await identification;
+        }
+        finally
+        {
+            // Never leave identification running after the session has ended.
+            await identification.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        }
+    }
+
+    private async Task SendAsync(IRequest request, CancellationToken cancellationToken)
+    {
+        using var scope = scopeFactory.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<ISender>().Send(request, cancellationToken);
     }
 
     public LiveSessionSnapshot? GetSnapshot(Guid sessionId)
@@ -117,12 +195,28 @@ public sealed class LiveIdentificationSessionManager(
             session.StartedAtUtc,
             session.FramesProcessedCount,
             session.LatestFrame is not null,
-            session.LatestResult,
-            session.LatestResultAtUtc);
+            session.LatestFaces,
+            session.LatestResultAtUtc,
+            session.LatestCapturedAtUtc is { } captured ? (DateTimeOffset.UtcNow - captured).TotalMilliseconds : 0);
     }
 
     public byte[]? GetLatestFrame(Guid sessionId) =>
         _sessions.TryGetValue(sessionId, out var session) ? session.LatestFrame : null;
+
+    public async IAsyncEnumerable<byte[]> StreamFramesAsync(
+        Guid sessionId,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        if (!_sessions.TryGetValue(sessionId, out var session))
+        {
+            yield break;
+        }
+
+        while (await session.NextFrame.WaitAsync(cancellationToken) is { } jpeg)
+        {
+            yield return jpeg;
+        }
+    }
 
     public bool StopSession(Guid sessionId)
     {
@@ -132,8 +226,14 @@ public sealed class LiveIdentificationSessionManager(
         }
 
         session.Cts.Cancel();
-        session.FrameSource.Dispose();
-        session.Cts.Dispose();
+
+        // Wait so the camera is free before a new session tries to open it. If a read hangs
+        // (e.g. a dead network stream), the session task still releases the source later.
+        if (session.LoopTask.Wait(StopTimeout))
+        {
+            session.Cts.Dispose();
+        }
+
         return true;
     }
 
@@ -145,8 +245,12 @@ public sealed class LiveIdentificationSessionManager(
         }
     }
 
+    private sealed record CapturedFrame(RawImageFrame Raw, DateTimeOffset CapturedAtUtc);
+
     private sealed class Session(IVideoFrameSource frameSource, CancellationTokenSource cts, DateTimeOffset startedAtUtc)
     {
+        private volatile TaskCompletionSource<byte[]?> _nextFrame = NewFrameSignal();
+
         public IVideoFrameSource FrameSource { get; } = frameSource;
 
         public CancellationTokenSource Cts { get; } = cts;
@@ -161,10 +265,32 @@ public sealed class LiveIdentificationSessionManager(
 
         public int FramesProcessedCount { get; set; }
 
-        public byte[]? LatestFrame { get; set; }
+        public byte[]? LatestFrame { get; private set; }
 
-        public IdentificationResultDto? LatestResult { get; set; }
+        /// <summary>Completes with the next captured frame, or null once the session has ended.</summary>
+        public Task<byte[]?> NextFrame => _nextFrame.Task;
+
+        public IReadOnlyList<TrackedFaceDto> LatestFaces { get; set; } = [];
+
+        public FaceTracker Tracker { get; } = new();
+
+        public AttemptLogThrottle HistoryThrottle { get; } = new(HistoryInterval);
 
         public DateTimeOffset? LatestResultAtUtc { get; set; }
+
+        public DateTimeOffset? LatestCapturedAtUtc { get; set; }
+
+        public void PublishFrame(byte[] jpeg)
+        {
+            LatestFrame = jpeg;
+            var current = _nextFrame;
+            _nextFrame = NewFrameSignal();
+            current.TrySetResult(jpeg);
+        }
+
+        public void CompleteFrames() => _nextFrame.TrySetResult(null);
+
+        private static TaskCompletionSource<byte[]?> NewFrameSignal() =>
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 }

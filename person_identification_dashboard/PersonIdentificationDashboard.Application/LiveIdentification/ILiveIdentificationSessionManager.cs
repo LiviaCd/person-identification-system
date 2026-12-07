@@ -17,6 +17,12 @@ public interface ILiveIdentificationSessionManager
     /// <summary>The most recently captured frame as JPEG bytes, or null if none yet / unknown session.</summary>
     byte[]? GetLatestFrame(Guid sessionId);
 
+    /// <summary>
+    /// Yields JPEG frames as they are captured, until the session ends. A slow consumer skips
+    /// frames instead of falling behind. Yields nothing for an unknown session.
+    /// </summary>
+    IAsyncEnumerable<byte[]> StreamFramesAsync(Guid sessionId, CancellationToken cancellationToken);
+
     /// <summary>Stops and disposes a session. Returns false if the id was unknown.</summary>
     bool StopSession(Guid sessionId);
 }
