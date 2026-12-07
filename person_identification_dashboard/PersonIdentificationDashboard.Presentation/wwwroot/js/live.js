@@ -16,9 +16,7 @@
 
   const resultEmpty = document.getElementById('liveResultEmpty');
   const resultList = document.getElementById('liveResultList');
-
-  const CHECK_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const CROSS_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const badge = document.getElementById('liveBadge');
 
   let sessionId = null;
   let pollHandle = null;
@@ -34,6 +32,8 @@
     startBtn.style.display = running ? 'none' : 'inline-flex';
     sourceInput.disabled = running;
     stopBtn.style.display = running ? 'inline-flex' : 'none';
+    badge.className = `badge badge-${running ? 'success' : 'neutral'}`;
+    badge.textContent = running ? 'Live' : 'Stopped';
   };
 
   const createElement = (className, text) => {
@@ -68,40 +68,40 @@
     return box;
   };
 
+  const STATUS = {
+    pending: { badge: 'warning', text: 'Checking' },
+    match: { badge: 'success', text: 'Matched' },
+    'no-match': { badge: 'danger', text: 'No match' },
+  };
+
   const createFaceResult = (face) => {
-    if (face.isPending) {
-      return createElement('field__hint', pendingText(face));
+    const { tone, label } = faceState(face);
+
+    let detail = 'No enrolled person matched this face.';
+    if (face.isPending) detail = pendingText(face);
+    else if (face.isMatch) detail = 'Confidence ' + face.confidence.toFixed(3);
+    else if (face.similarTo) detail = 'That name is already given to another face.';
+
+    const status = document.createElement('span');
+    status.className = `badge badge-${STATUS[tone].badge}`;
+    status.textContent = STATUS[tone].text;
+
+    const head = createElement('face-item__head');
+    head.append(createElement('face-item__name', face.isPending ? 'New face' : label), status);
+
+    const item = createElement('face-item');
+    item.append(head, createElement('face-item__detail', detail));
+
+    if (!face.isPending) {
+      const fill = createElement(`confidence__fill confidence__fill--${face.isMatch ? 'success' : 'danger'}`);
+      fill.style.width = (Math.max(0, Math.min(1, face.confidence)) * 100).toFixed(1) + '%';
+      const track = createElement('confidence__track');
+      track.append(fill);
+      const confidence = createElement('confidence');
+      confidence.append(track);
+      item.append(confidence);
     }
 
-    const tone = face.isMatch ? 'match' : 'no-match';
-    const banner = createElement(`result-panel result-panel--${tone}`);
-    const icon = createElement('result-panel__icon');
-    icon.innerHTML = face.isMatch ? CHECK_ICON : CROSS_ICON;
-
-    let title = 'No match found';
-    let subtitle = 'No enrolled person matched this face.';
-    if (face.isMatch) {
-      title = 'Matched — ' + face.fullName;
-      subtitle = 'Same person, high confidence.';
-    } else if (face.similarTo) {
-      title = `Looks like ${face.similarTo}`;
-      subtitle = 'That name is already given to another face.';
-    }
-
-    const text = createElement('');
-    text.append(createElement('result-panel__title', title), createElement('result-panel__subtitle', subtitle));
-    banner.append(icon, text);
-
-    const fill = createElement(`confidence__fill confidence__fill--${face.isMatch ? 'success' : 'danger'}`);
-    fill.style.width = (Math.max(0, Math.min(1, face.confidence)) * 100).toFixed(1) + '%';
-    const track = createElement('confidence__track');
-    track.append(fill);
-    const confidence = createElement('confidence');
-    confidence.append(track, createElement('confidence__value', 'confidence ' + face.confidence.toFixed(3)));
-
-    const item = createElement('');
-    item.style.marginBottom = 'var(--space-md)';
-    item.append(banner, confidence);
     return item;
   };
 

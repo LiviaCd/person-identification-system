@@ -63,7 +63,7 @@
                                 }
                             </td>
                             <td class="mono">@attempt.Confidence?.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)</td>
-                            <td>@attempt.AttemptedAtUtc.ToLocalTime().ToString("MMM d, yyyy HH:mm")</td>
+                            <td>@attempt.AttemptedAtUtc.ToLocalTime().ToString("MMM d, yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)</td>
                         </tr>
                     }
                 </tbody>

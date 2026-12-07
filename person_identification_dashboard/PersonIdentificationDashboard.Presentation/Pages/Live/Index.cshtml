@@ -8,30 +8,26 @@
     <div class="page__header">
         <div>
             <h1 class="page__title">Live identification</h1>
-            <p class="page__subtitle">Point a webcam, RTSP stream, or video file at the pipeline and watch it identify faces as they appear.</p>
+            <p class="page__subtitle">Watch a camera and see who is in view.</p>
         </div>
+        <span id="liveBadge" class="badge badge-neutral">Stopped</span>
     </div>
 
-    <div id="liveError" class="alert alert-danger" style="display:none;"></div>
+    <div id="liveError" class="alert alert-danger" role="alert" style="display:none;"></div>
 
-    <div class="card-grid">
+    <div class="live-layout">
         <div class="card">
-            <div class="card__title">Video source</div>
-            <form id="startForm">
-                <div class="field">
-                    <label class="field__label" for="videoSource">Source</label>
-                    <input class="input" id="videoSource" name="videoSource" value="0" autocomplete="off" />
-                    <p class="field__hint">
-                        A camera index ("0" for the default webcam), an RTSP/HTTP stream URL, or a path to a video file on the server.
-                    </p>
-                </div>
-                <div class="card__footer" style="justify-content: flex-start; border-top: none; padding-top: 0; margin-top: var(--space-sm);">
-                    <button type="submit" id="startBtn" class="btn btn-primary">Start session</button>
-                    <button type="button" id="stopBtn" class="btn btn-danger" style="display:none;">Stop session</button>
-                </div>
+            <form id="startForm" class="live-toolbar">
+                <label class="field__label" for="videoSource" style="margin:0;">Source</label>
+                <input class="input" id="videoSource" name="videoSource" value="0" autocomplete="off" aria-describedby="sourceHint" />
+                <button type="submit" id="startBtn" class="btn btn-primary">Start session</button>
+                <button type="button" id="stopBtn" class="btn btn-danger" style="display:none;">Stop session</button>
             </form>
+            <p class="field__hint" id="sourceHint">
+                Camera number (0 is the default webcam), RTSP or HTTP stream address, or a video file path on the server.
+            </p>
 
-            <div style="margin-top: var(--space-lg);">
+            <div class="live-stage">
                 <div id="liveFrameEmpty" class="empty-state">
                     <div class="empty-state__title">No session running</div>
                     <p>Start a session to see the live feed here.</p>
@@ -46,7 +42,7 @@
         <div class="card">
             <div class="card__title">Faces in view</div>
             <div id="liveStatus" class="field__hint" style="margin-bottom: var(--space-md); display:none;">
-                <span id="liveFramesProcessed">0</span> sampled frame(s) processed
+                <span id="liveFramesProcessed">0</span> frames analyzed
             </div>
 
             <div id="liveResultEmpty" class="empty-state">
@@ -54,7 +50,7 @@
                 <p>Every face in the video appears here, listed from left to right.</p>
             </div>
 
-            <div id="liveResultList"></div>
+            <div id="liveResultList" class="face-list" aria-live="polite"></div>
         </div>
     </div>
 </div>

@@ -10,7 +10,7 @@
             <p class="page__subtitle"><a class="link-accent" asp-page="/Persons/Index">&larr; Persons</a></p>
             <h1 class="page__title">@Model.Person.FullName</h1>
             <p class="page__subtitle">
-                Enrolled @Model.Person.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy")
+                Enrolled @Model.Person.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)
                 @if (!string.IsNullOrWhiteSpace(Model.Person.ExternalReference))
                 {
                     <text>&middot; ref <span class="mono">@Model.Person.ExternalReference</span></text>
@@ -49,7 +49,7 @@
                     <div class="dropzone__title" data-dropzone-title>Drop a photo or click to choose</div>
                     <div class="dropzone__hint">JPG or PNG</div>
                 </label>
-                <div class="card__footer" style="justify-content: flex-start; border-top: none; padding-top: 0; margin-top: var(--space-md);">
+                <div class="card__footer card__footer--plain">
                     <button type="submit" class="btn btn-primary">Enroll face</button>
                 </div>
             </form>

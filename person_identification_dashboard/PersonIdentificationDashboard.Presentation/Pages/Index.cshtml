@@ -12,7 +12,8 @@
         </div>
         <div class="page__actions">
             <a class="btn btn-secondary" asp-page="/Persons/Index">Manage persons</a>
-            <a class="btn btn-primary" asp-page="/Identify/Index">Run identification</a>
+            <a class="btn btn-secondary" asp-page="/Identify/Index">Identify a photo</a>
+            <a class="btn btn-primary" asp-page="/Live/Index">Open live view</a>
         </div>
     </div>
 
@@ -105,7 +106,7 @@
                                         }
                                     </td>
                                     <td class="mono">@attempt.Confidence?.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)</td>
-                                    <td>@attempt.AttemptedAtUtc.ToLocalTime().ToString("MMM d, HH:mm")</td>
+                                    <td>@attempt.AttemptedAtUtc.ToLocalTime().ToString("MMM d, HH:mm", System.Globalization.CultureInfo.InvariantCulture)</td>
                                 </tr>
                             }
                         </tbody>

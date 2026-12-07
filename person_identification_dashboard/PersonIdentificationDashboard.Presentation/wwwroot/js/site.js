@@ -57,3 +57,11 @@ document.querySelectorAll('[data-confirm]').forEach((form) => {
     }
   });
 });
+
+// Light/dark theme, remembered on this browser.
+document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
+  const root = document.documentElement;
+  const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  root.dataset.theme = next;
+  localStorage.setItem('theme', next);
+});

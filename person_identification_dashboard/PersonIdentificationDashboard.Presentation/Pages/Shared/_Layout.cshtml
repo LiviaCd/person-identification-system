@@ -1,7 +1,7 @@
 @{
     string IsActive(string page) => ViewContext.RouteData.Values["page"]?.ToString()?.StartsWith(page, StringComparison.OrdinalIgnoreCase) == true
-        ? "topnav__link topnav__link--active"
-        : "topnav__link";
+        ? "sidebar__link sidebar__link--active"
+        : "sidebar__link";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -9,36 +9,48 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] &middot; Identity</title>
+    <script>
+        // Applied before the first paint, so the page does not flash the wrong theme.
+        if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    </script>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
-    <header class="topnav">
-        <div class="topnav__inner">
-            <a class="topnav__brand" asp-page="/Index">
-                <span class="topnav__brand-mark" aria-hidden="true">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4.5a3 3 0 1 1 0 6 3 3 0 0 1 0-6ZM6.5 17.2a6 6 0 0 1 11 0 8 8 0 0 1-11 0Z" fill="white"/>
-                    </svg>
-                </span>
-                Identity
+    <header class="sidebar">
+        <a class="sidebar__brand" asp-page="/Index">Person identification</a>
+        <nav class="sidebar__nav" aria-label="Main">
+            <a class="@IsActive("/Index")" asp-page="/Index">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg>
+                Dashboard
             </a>
-            <nav class="topnav__links">
-                <a class="@IsActive("/Index")" asp-page="/Index">Dashboard</a>
-                <a class="@IsActive("/Persons")" asp-page="/Persons/Index">Persons</a>
-                <a class="@IsActive("/Identify")" asp-page="/Identify/Index">Identify</a>
-                <a class="@IsActive("/Live")" asp-page="/Live/Index">Live</a>
-                <a class="@IsActive("/History")" asp-page="/History/Index">History</a>
-            </nav>
+            <a class="@IsActive("/Persons")" asp-page="/Persons/Index">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2.5 20a6.5 6.5 0 0 1 13 0M16 3.5a4 4 0 0 1 0 7.5M18 14.5a6.5 6.5 0 0 1 3.5 5.5" /></svg>
+                Persons
+            </a>
+            <a class="@IsActive("/Identify")" asp-page="/Identify/Index">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM16 16l4.5 4.5" /></svg>
+                Identify
+            </a>
+            <a class="@IsActive("/Live")" asp-page="/Live/Index">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h12v10H3zM15 11l6-3v8l-6-3" /></svg>
+                Live
+            </a>
+            <a class="@IsActive("/History")" asp-page="/History/Index">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2" /></svg>
+                History
+            </a>
+        </nav>
+        <div class="sidebar__foot">
+            <button type="button" class="sidebar__theme" data-theme-toggle>Switch theme</button>
+            <p>Face recognition runs on this server. Photos are not sent anywhere else.</p>
         </div>
     </header>
 
-    <main role="main">
-        @RenderBody()
-    </main>
-
-    <footer class="app-footer">
-        Person Identification Dashboard &mdash; face recognition runs locally, nothing leaves this server.
-    </footer>
+    <div class="app-main">
+        <main role="main">
+            @RenderBody()
+        </main>
+    </div>
 
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
