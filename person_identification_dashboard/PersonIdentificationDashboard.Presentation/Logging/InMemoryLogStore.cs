@@ -2,8 +2,6 @@ using System.Collections.Concurrent;
 
 namespace PersonIdentificationDashboard.Presentation.Logging;
 
-public sealed record LogEntry(DateTimeOffset At, LogLevel Level, string Source, string Message, string? Exception);
-
 /// <summary>
 /// Keeps the latest log entries in memory for the Logs page: everything from this application
 /// at Information or above, and warnings and errors from anywhere. Cleared on restart.

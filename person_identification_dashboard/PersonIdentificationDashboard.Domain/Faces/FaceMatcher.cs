@@ -1,10 +1,5 @@
 namespace PersonIdentificationDashboard.Domain.Faces;
 
-public readonly record struct FaceMatchResult(Guid? PersonId, double Confidence)
-{
-    public bool IsMatch => PersonId is not null;
-}
-
 /// <summary>
 /// Domain service that decides which enrolled face template (if any) best matches
 /// a probe embedding. The match threshold is a domain policy, not an infrastructure

@@ -28,5 +28,3 @@ public static class IdentificationEndpoints
         return group;
     }
 }
-
-public sealed record HistoryRequest(int Page = 1, int PageSize = 20);

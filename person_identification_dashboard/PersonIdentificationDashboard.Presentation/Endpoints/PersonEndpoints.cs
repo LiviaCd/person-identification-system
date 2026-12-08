@@ -49,7 +49,3 @@ public static class PersonEndpoints
         return group;
     }
 }
-
-public sealed record RegisterPersonRequest(string FullName, string? ExternalReference);
-
-public sealed record ListPersonsRequest(int Page = 1, int PageSize = 20);

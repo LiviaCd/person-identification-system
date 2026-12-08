@@ -71,5 +71,3 @@ public static class LiveEndpoints
         return group;
     }
 }
-
-public sealed record StartLiveSessionRequest(string VideoSource);

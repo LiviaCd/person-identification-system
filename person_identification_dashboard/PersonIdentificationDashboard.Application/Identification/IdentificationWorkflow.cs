@@ -1,5 +1,6 @@
 using PersonIdentificationDashboard.Application.Common.Exceptions;
 using PersonIdentificationDashboard.Application.Common.Interfaces;
+using PersonIdentificationDashboard.Application.Patterns.Behavioral.Observer;
 using PersonIdentificationDashboard.Domain.Common;
 using PersonIdentificationDashboard.Domain.Faces;
 using PersonIdentificationDashboard.Domain.Identification;
@@ -17,7 +18,8 @@ public sealed class IdentificationWorkflow(
     IPersonRepository personRepository,
     IIdentificationAttemptRepository identificationAttemptRepository,
     IUnitOfWork unitOfWork,
-    IDateTimeProvider dateTimeProvider)
+    IDateTimeProvider dateTimeProvider,
+    IdentificationSubject subject)
 {
     public async Task<IdentificationResultDto> MatchAndLogAsync(FaceExtractionResult extraction, CancellationToken cancellationToken)
     {
@@ -47,6 +49,13 @@ public sealed class IdentificationWorkflow(
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (match.IsMatch && matchedPersonName is not null)
+        {
+            await subject.NotifyAsync(
+                new PersonIdentified(match.PersonId!.Value, matchedPersonName, match.Confidence, now, "Photo"),
+                cancellationToken);
+        }
 
         return new IdentificationResultDto(match.IsMatch, match.PersonId, matchedPersonName, match.Confidence);
     }
@@ -87,6 +96,14 @@ public sealed class IdentificationWorkflow(
                 ? IdentificationAttempt.Matched(matchedId, match.Confidence, now)
                 : IdentificationAttempt.NoMatch(match.Confidence, now));
             await unitOfWork.SaveChangesAsync(cancellationToken);
+
+            // Inside the history limit, so observers are not called on every re-check.
+            if (match.PersonId is { } seenId && person is not null)
+            {
+                await subject.NotifyAsync(
+                    new PersonIdentified(seenId, person.FullName, match.Confidence, now, "Live video"),
+                    cancellationToken);
+            }
         }
     }
 }
