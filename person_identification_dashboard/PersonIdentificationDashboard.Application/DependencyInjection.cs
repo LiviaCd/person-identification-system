@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using PersonIdentificationDashboard.Application.Common.Behaviors;
 using PersonIdentificationDashboard.Application.Identification;
 using PersonIdentificationDashboard.Application.Patterns.Behavioral.Observer;
+using PersonIdentificationDashboard.Application.Patterns.Behavioral.Strategy;
 
 namespace PersonIdentificationDashboard.Application;
 
@@ -28,6 +29,10 @@ public static class DependencyInjection
         services.AddScoped<IIdentificationObserver, CaseAlertObserver>();
         services.AddScoped<IIdentificationObserver, IdentificationLogObserver>();
         services.AddScoped<IdentificationSubject>();
+
+        services.AddSingleton<IAlertViewStrategy, FullAccessAlertView>();
+        services.AddSingleton<IAlertViewStrategy, MissingPersonsAlertView>();
+        services.AddSingleton<IAlertViewStrategy, AnonymousAlertView>();
 
         return services;
     }

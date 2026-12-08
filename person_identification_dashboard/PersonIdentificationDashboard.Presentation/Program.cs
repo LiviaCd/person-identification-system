@@ -12,7 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddRazorPages(options =>
 {
-    foreach (var folder in new[] { "/Persons", "/Identify", "/Live", "/History", "/Alerts" })
+    foreach (var folder in new[] { "/Persons", "/Identify", "/Live", "/History" })
     {
         options.Conventions.AuthorizeFolder(folder, Policies.Biometrics);
     }

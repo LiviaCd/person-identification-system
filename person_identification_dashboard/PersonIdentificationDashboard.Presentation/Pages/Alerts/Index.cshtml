@@ -42,11 +42,27 @@
                         {
                             <tr>
                                 <td>
-                                    <span class="badge badge-@(alert.Type == CaseType.Wanted ? "danger" : "warning")">@alert.Type</span>
-                                    <span class="mono">@alert.ReferenceNumber</span>
+                                    @if (alert.Type is { } type)
+                                    {
+                                        <span class="badge badge-@(type == CaseType.Wanted ? "danger" : "warning")">@type</span>
+                                        <span class="mono">@alert.ReferenceNumber</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-warning">Possible match</span>
+                                    }
                                 </td>
-                                <td class="cell-primary"><a class="link-accent" asp-page="/Persons/Cases" asp-route-id="@alert.PersonId">@alert.FullName</a></td>
-                                <td class="mono">@alert.Confidence.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)</td>
+                                <td class="cell-primary">
+                                    @if (alert.PersonId is { } personId)
+                                    {
+                                        <a class="link-accent" asp-page="/Persons/Cases" asp-route-id="@personId">@alert.FullName</a>
+                                    }
+                                    else
+                                    {
+                                        @(alert.FullName ?? "Notify the police")
+                                    }
+                                </td>
+                                <td class="mono">@(alert.Confidence?.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) ?? "—")</td>
                                 <td>@alert.Source</td>
                                 <td>@alert.LastSeenAt.ToLocalTime().ToString("MMM d, HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)</td>
                                 <td>@alert.Sightings</td>

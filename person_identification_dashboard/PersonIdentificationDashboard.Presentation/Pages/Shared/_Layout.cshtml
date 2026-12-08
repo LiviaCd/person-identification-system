@@ -23,6 +23,13 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg>
                 Dashboard
             </a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a class="@IsActive("/Alerts")" asp-page="/Alerts/Index">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6M4 17h16M10 20h4" /></svg>
+                    Alerts
+                </a>
+            }
             @if (User.IsInRole("Police") || User.IsInRole("Administrator"))
             {
                 <a class="@IsActive("/Persons")" asp-page="/Persons/Index">
@@ -36,10 +43,6 @@
                 <a class="@IsActive("/Live")" asp-page="/Live/Index">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h12v10H3zM15 11l6-3v8l-6-3" /></svg>
                     Live
-                </a>
-                <a class="@IsActive("/Alerts")" asp-page="/Alerts/Index">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6M4 17h16M10 20h4" /></svg>
-                    Alerts
                 </a>
                 <a class="@IsActive("/History")" asp-page="/History/Index">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2" /></svg>
