@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using PersonIdentificationDashboard.Domain.Faces;
 using PersonIdentificationDashboard.Domain.Identification;
+using PersonIdentificationDashboard.Domain.Cases;
 using PersonIdentificationDashboard.Domain.Persons;
 using PersonIdentificationDashboard.Domain.Users;
 
@@ -13,6 +14,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Person> Persons => Set<Person>();
 
     public DbSet<User> Users => Set<User>();
+
+    public DbSet<CaseFile> CaseFiles => Set<CaseFile>();
 
     public DbSet<IdentificationAttempt> IdentificationAttempts => Set<IdentificationAttempt>();
 

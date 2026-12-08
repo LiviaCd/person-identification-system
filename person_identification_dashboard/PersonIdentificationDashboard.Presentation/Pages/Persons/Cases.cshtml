@@ -1,0 +1,105 @@
+@page "{id:guid}"
+@using PersonIdentificationDashboard.Domain.Cases
+@model PersonIdentificationDashboard.Presentation.Pages.Persons.CasesModel
+@{
+    ViewData["Title"] = "Cases";
+}
+
+<div class="page">
+    <div class="page__header">
+        <div>
+            <p class="page__subtitle"><a class="link-accent" asp-page="/Persons/Details" asp-route-id="@Model.Person.Id">&larr; @Model.Person.FullName</a></p>
+            <h1 class="page__title">Cases</h1>
+        </div>
+    </div>
+
+    <div class="card-grid">
+        <div class="card">
+            <div class="card__title">Open a case</div>
+            <form method="post">
+                <div asp-validation-summary="ModelOnly" class="field-validation-error"></div>
+                <div class="field">
+                    <label class="field__label" asp-for="NewCase.Type">Type</label>
+                    <select class="input" asp-for="NewCase.Type">
+                        <option value="@CaseType.Missing">Missing person</option>
+                        <option value="@CaseType.Wanted">Wanted by police</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="NewCase.ReferenceNumber"></label>
+                    <input class="input" asp-for="NewCase.ReferenceNumber" autocomplete="off" />
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="NewCase.LastSeenLocation"></label>
+                    <input class="input" asp-for="NewCase.LastSeenLocation" autocomplete="off" />
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="NewCase.LastSeenAt"></label>
+                    <input class="input" asp-for="NewCase.LastSeenAt" type="datetime-local" />
+                    <span class="field-validation-error" asp-validation-for="NewCase.LastSeenAt"></span>
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="NewCase.ValidUntil"></label>
+                    <input class="input" asp-for="NewCase.ValidUntil" type="datetime-local" />
+                    <span class="field-validation-error" asp-validation-for="NewCase.ValidUntil"></span>
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="NewCase.Description">Description</label>
+                    <textarea class="input" asp-for="NewCase.Description" rows="4"></textarea>
+                </div>
+                <div class="card__footer card__footer--plain">
+                    <button type="submit" class="btn btn-primary">Open case</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="card__title">Cases of this person</div>
+            @if (Model.Cases.Count == 0)
+            {
+                <div class="empty-state">
+                    <div class="empty-state__title">No cases yet</div>
+                </div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Details</th>
+                                <th>Opened</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Cases)
+                            {
+                                <tr>
+                                    <td><span class="badge badge-@(item.Type == CaseType.Wanted ? "danger" : "warning")">@item.Type</span></td>
+                                    <td>
+                                        @if (item.ReferenceNumber is not null)
+                                        {
+                                            <div class="mono">@item.ReferenceNumber</div>
+                                        }
+                                        @if (item.LastSeenLocation is not null)
+                                        {
+                                            <div>Last seen: @item.LastSeenLocation @item.LastSeenAtUtc?.ToLocalTime().ToString("MMM d, yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)</div>
+                                        }
+                                        @if (item.ValidUntilUtc is { } until)
+                                        {
+                                            <div class="field__hint">Valid until @until.ToLocalTime().ToString("MMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)</div>
+                                        }
+                                        <div>@item.Description</div>
+                                        <div class="field__hint">@item.Institution</div>
+                                    </td>
+                                    <td>@item.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

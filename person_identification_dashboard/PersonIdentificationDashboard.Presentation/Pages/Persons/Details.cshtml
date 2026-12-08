@@ -18,6 +18,7 @@
             </p>
         </div>
         <div class="page__actions">
+            <a class="btn btn-secondary" asp-page="/Persons/Cases" asp-route-id="@Model.Person.Id">Cases</a>
             <form method="post" asp-page-handler="Delete" data-confirm="Remove @Model.Person.FullName and all enrolled faces? This cannot be undone.">
                 <button type="submit" class="btn btn-danger">Delete person</button>
             </form>
