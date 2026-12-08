@@ -1,0 +1,86 @@
+@page
+@using PersonIdentificationDashboard.Domain.Users
+@using PersonIdentificationDashboard.Presentation.Auth
+@model PersonIdentificationDashboard.Presentation.Pages.Users.IndexModel
+@{
+    ViewData["Title"] = "Users";
+}
+
+<div class="page">
+    <div class="page__header">
+        <div>
+            <h1 class="page__title">Users</h1>
+            <p class="page__subtitle">Accounts of the institutions that use the system.</p>
+        </div>
+    </div>
+
+    <div class="card-grid">
+        <div class="card">
+            <div class="card__title">Create an account</div>
+            <form method="post">
+                <div asp-validation-summary="ModelOnly" class="field-validation-error"></div>
+                <div class="field">
+                    <label class="field__label" asp-for="NewUser.UserName"></label>
+                    <input class="input" asp-for="NewUser.UserName" autocomplete="off" />
+                    <span class="field-validation-error" asp-validation-for="NewUser.UserName"></span>
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="NewUser.Password"></label>
+                    <input class="input" asp-for="NewUser.Password" autocomplete="new-password" />
+                    <span class="field-validation-error" asp-validation-for="NewUser.Password"></span>
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="NewUser.Institution"></label>
+                    <input class="input" asp-for="NewUser.Institution" autocomplete="off" />
+                    <span class="field-validation-error" asp-validation-for="NewUser.Institution"></span>
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="NewUser.Role"></label>
+                    <select class="input" asp-for="NewUser.Role">
+                        @foreach (var role in Enum.GetValues<UserRole>())
+                        {
+                            <option value="@role">@Policies.DisplayName(role)</option>
+                        }
+                    </select>
+                </div>
+                <div class="card__footer card__footer--plain">
+                    <button type="submit" class="btn btn-primary">Create account</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="card__title">All accounts</div>
+            <div class="table-wrap">
+                <table class="data">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var account in Model.Accounts)
+                        {
+                            <tr>
+                                <td class="cell-primary">@account.UserName<div class="field__hint">@account.Institution</div></td>
+                                <td>@Policies.DisplayName(account.Role)</td>
+                                <td><span class="badge badge-@(account.IsActive ? "success" : "neutral")">@(account.IsActive ? "Active" : "Disabled")</span></td>
+                                <td class="cell-actions">
+                                    @if (account.Id != Model.CurrentUserId)
+                                    {
+                                        <form method="post" asp-page-handler="SetActive" asp-route-id="@account.Id" asp-route-isActive="@(!account.IsActive)">
+                                            <button type="submit" class="btn btn-secondary btn-sm">@(account.IsActive ? "Disable" : "Enable")</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

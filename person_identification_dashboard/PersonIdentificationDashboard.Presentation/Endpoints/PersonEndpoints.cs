@@ -4,6 +4,7 @@ using PersonIdentificationDashboard.Application.Persons.Commands.DeletePerson;
 using PersonIdentificationDashboard.Application.Persons.Commands.RegisterPerson;
 using PersonIdentificationDashboard.Application.Persons.Queries.GetPersonById;
 using PersonIdentificationDashboard.Application.Persons.Queries.ListPersons;
+using PersonIdentificationDashboard.Presentation.Auth;
 
 namespace PersonIdentificationDashboard.Presentation.Endpoints;
 
@@ -11,7 +12,8 @@ public static class PersonEndpoints
 {
     public static RouteGroupBuilder MapPersonEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/persons").WithTags("Persons");
+        var group = app.MapGroup("/api/persons").WithTags("Persons")
+            .RequireAuthorization(Policies.Biometrics);
 
         group.MapPost("/", async (RegisterPersonRequest request, ISender sender, CancellationToken ct) =>
         {

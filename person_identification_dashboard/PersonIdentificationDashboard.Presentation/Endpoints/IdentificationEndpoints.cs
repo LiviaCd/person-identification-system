@@ -1,6 +1,7 @@
 using MediatR;
 using PersonIdentificationDashboard.Application.Identification.Commands.IdentifyPerson;
 using PersonIdentificationDashboard.Application.Identification.Queries.GetIdentificationHistory;
+using PersonIdentificationDashboard.Presentation.Auth;
 
 namespace PersonIdentificationDashboard.Presentation.Endpoints;
 
@@ -8,7 +9,8 @@ public static class IdentificationEndpoints
 {
     public static RouteGroupBuilder MapIdentificationEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/identifications").WithTags("Identification");
+        var group = app.MapGroup("/api/identifications").WithTags("Identification")
+            .RequireAuthorization(Policies.Biometrics);
 
         group.MapPost("/", async (IFormFile photo, ISender sender, CancellationToken ct) =>
         {

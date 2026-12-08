@@ -1,13 +1,17 @@
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using PersonIdentificationDashboard.Application.Identification.Queries.GetIdentificationHistory;
 using PersonIdentificationDashboard.Application.Persons;
 using PersonIdentificationDashboard.Application.Persons.Queries.ListPersons;
+using PersonIdentificationDashboard.Presentation.Auth;
 
 namespace PersonIdentificationDashboard.Presentation.Pages;
 
-public sealed class IndexModel(ISender sender) : PageModel
+public sealed class IndexModel(ISender sender, IAuthorizationService authorization) : PageModel
 {
+    public bool CanSeeBiometrics { get; private set; }
+
     public int TotalPersons { get; private set; }
 
     public int TotalIdentifications { get; private set; }
@@ -24,6 +28,12 @@ public sealed class IndexModel(ISender sender) : PageModel
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
+        CanSeeBiometrics = (await authorization.AuthorizeAsync(User, Policies.Biometrics)).Succeeded;
+        if (!CanSeeBiometrics)
+        {
+            return;
+        }
+
         var persons = await sender.Send(new ListPersonsQuery(Page: 1, PageSize: 5), cancellationToken);
         TotalPersons = persons.TotalCount;
         RecentPersons = persons.Items;

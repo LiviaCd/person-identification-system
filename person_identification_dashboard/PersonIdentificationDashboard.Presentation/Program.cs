@@ -3,12 +3,30 @@ using PersonIdentificationDashboard.Application;
 using PersonIdentificationDashboard.Infrastructure;
 using PersonIdentificationDashboard.Persistence;
 using PersonIdentificationDashboard.Presentation;
+using PersonIdentificationDashboard.Presentation.Auth;
 using PersonIdentificationDashboard.Presentation.Endpoints;
+using PersonIdentificationDashboard.Presentation.Logging;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages(options =>
+{
+    foreach (var folder in new[] { "/Persons", "/Identify", "/Live", "/History" })
+    {
+        options.Conventions.AuthorizeFolder(folder, Policies.Biometrics);
+    }
+
+    options.Conventions.AuthorizeFolder("/Users", Policies.Administration);
+    options.Conventions.AuthorizeFolder("/Logs", Policies.Administration);
+    options.Conventions.AllowAnonymousToPage("/Account/Login");
+    options.Conventions.AllowAnonymousToPage("/Error");
+});
+builder.Services.AddAccounts();
+
+var logStore = new InMemoryLogStore();
+builder.Logging.AddProvider(logStore);
+builder.Services.AddSingleton(logStore);
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure();
@@ -26,6 +44,9 @@ using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await dbContext.Database.MigrateAsync();
+
+    var accounts = scope.ServiceProvider.GetRequiredService<AccountService>();
+    await accounts.EnsureAdministratorAsync(app.Configuration, CancellationToken.None);
 }
 
 // Configure the HTTP request pipeline.
@@ -45,9 +66,10 @@ app.UseHttpsRedirection();
 
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapStaticAssets();
+app.MapStaticAssets().AllowAnonymous();
 app.MapRazorPages()
    .WithStaticAssets();
 

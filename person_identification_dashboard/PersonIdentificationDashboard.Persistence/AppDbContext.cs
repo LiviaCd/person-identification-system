@@ -4,12 +4,15 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using PersonIdentificationDashboard.Domain.Faces;
 using PersonIdentificationDashboard.Domain.Identification;
 using PersonIdentificationDashboard.Domain.Persons;
+using PersonIdentificationDashboard.Domain.Users;
 
 namespace PersonIdentificationDashboard.Persistence;
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<Person> Persons => Set<Person>();
+
+    public DbSet<User> Users => Set<User>();
 
     public DbSet<IdentificationAttempt> IdentificationAttempts => Set<IdentificationAttempt>();
 

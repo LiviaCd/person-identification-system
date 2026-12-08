@@ -1,0 +1,43 @@
+@page
+@model PersonIdentificationDashboard.Presentation.Pages.Account.LoginModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign in &middot; Identity</title>
+    <script>
+        if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    </script>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body style="display: block;">
+    <main role="main" style="max-width: 380px; margin: 10vh auto; padding: 0 16px;">
+        <div class="card">
+            <div class="card__title">Sign in</div>
+            @if (Model.ErrorMessage is not null)
+            {
+                <div class="alert alert-danger">@Model.ErrorMessage</div>
+            }
+            <form method="post">
+                <div class="field">
+                    <label class="field__label" asp-for="UserName">User name</label>
+                    <input class="input" asp-for="UserName" autocomplete="username" autofocus />
+                    <span class="field-validation-error" asp-validation-for="UserName"></span>
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="Password">Password</label>
+                    <input class="input" asp-for="Password" autocomplete="current-password" />
+                    <span class="field-validation-error" asp-validation-for="Password"></span>
+                </div>
+                <div class="card__footer card__footer--plain">
+                    <button type="submit" class="btn btn-primary">Sign in</button>
+                </div>
+            </form>
+        </div>
+    </main>
+</body>
+</html>

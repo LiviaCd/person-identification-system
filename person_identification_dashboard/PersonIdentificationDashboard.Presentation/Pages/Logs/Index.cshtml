@@ -1,0 +1,97 @@
+@page
+@model PersonIdentificationDashboard.Presentation.Pages.Logs.IndexModel
+@{
+    ViewData["Title"] = "Logs";
+}
+
+<div class="page">
+    <div class="page__header">
+        <div>
+            <h1 class="page__title">Logs</h1>
+            <p class="page__subtitle">Latest entries, newest first. Kept in memory until the server restarts.</p>
+        </div>
+        <div class="page__actions">
+            <label><input type="checkbox" id="logAutoRefresh" checked /> Auto refresh</label>
+            @if (Model.LiveOnly)
+            {
+                <a class="btn btn-secondary" asp-page="/Logs/Index">Show all</a>
+            }
+            else
+            {
+                <a class="btn btn-secondary" asp-page="/Logs/Index" asp-route-liveOnly="true">Live diagnostics only</a>
+            }
+        </div>
+    </div>
+
+    <div id="logContent">
+        @if (Model.Entries.Count == 0)
+        {
+            <div class="card">
+                <div class="empty-state">
+                    <div class="empty-state__title">No log entries yet</div>
+                    <p>Start a live session to see what the tracker does.</p>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Level</th>
+                            <th>Source</th>
+                            <th>Message</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in Model.Entries)
+                        {
+                            var tone = entry.Level >= LogLevel.Error ? "danger" : entry.Level == LogLevel.Warning ? "warning" : "neutral";
+                            <tr>
+                                <td class="mono">@entry.At.ToString("HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture)</td>
+                                <td><span class="badge badge-@tone">@entry.Level</span></td>
+                                <td>@entry.Source</td>
+                                <td>
+                                    @entry.Message
+                                    @if (entry.Exception is not null)
+                                    {
+                                        <pre style="white-space: pre-wrap;">@entry.Exception</pre>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const toggle = document.getElementById('logAutoRefresh');
+            const content = document.getElementById('logContent');
+
+            const refresh = async () => {
+                if (toggle.checked) {
+                    try {
+                        const response = await fetch(location.href, { cache: 'no-store' });
+                        if (response.ok) {
+                            const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                            // Checked again: it may have been switched off while loading.
+                            if (toggle.checked) content.innerHTML = page.getElementById('logContent').innerHTML;
+                        }
+                    } catch {
+                        // The server may be restarting: try again on the next tick.
+                    }
+                }
+                setTimeout(refresh, 2000);
+            };
+
+            setTimeout(refresh, 2000);
+        })();
+    </script>
+}

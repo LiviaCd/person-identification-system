@@ -20,6 +20,8 @@ namespace PersonIdentificationDashboard.Infrastructure.FaceRecognition;
 /// </summary>
 public sealed class FaceAiSharpFaceRecognitionService : IFaceRecognitionService
 {
+    private static readonly TimeSpan SlowDetection = TimeSpan.FromMilliseconds(200);
+
     private readonly IFaceDetectorWithLandmarks _detector;
     private readonly IFaceEmbeddingsGenerator _embeddingsGenerator;
 
@@ -47,8 +49,9 @@ public sealed class FaceAiSharpFaceRecognitionService : IFaceRecognitionService
 
         var timer = Stopwatch.StartNew();
         var faces = _detector.DetectFaces(image);
-        _logger.LogDebug(
-            "Face detection on {Width}x{Height} took {ElapsedMs} ms, {FaceCount} face(s)",
+        _logger.Log(
+            timer.Elapsed > SlowDetection ? LogLevel.Information : LogLevel.Debug,
+            "Timing: face detection on {Width}x{Height} took {ElapsedMs} ms, {FaceCount} face(s)",
             image.Width, image.Height, timer.ElapsedMilliseconds, faces.Count);
 
         IReadOnlyList<DetectedFace> detected = faces
@@ -69,7 +72,7 @@ public sealed class FaceAiSharpFaceRecognitionService : IFaceRecognitionService
         var timer = Stopwatch.StartNew();
         _embeddingsGenerator.AlignFaceUsingLandmarks(image, face.Landmarks.Select(p => new PointF(p.X, p.Y)).ToArray());
         var embedding = _embeddingsGenerator.GenerateEmbedding(image);
-        _logger.LogDebug("Face embedding took {ElapsedMs} ms", timer.ElapsedMilliseconds);
+        _logger.LogInformation("Timing: face embedding took {ElapsedMs} ms", timer.ElapsedMilliseconds);
 
         return Task.FromResult(embedding);
     }

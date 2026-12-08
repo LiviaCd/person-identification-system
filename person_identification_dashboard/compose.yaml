@@ -9,6 +9,8 @@ services:
     environment:
       ASPNETCORE_HTTP_PORTS: "8080"
       ConnectionStrings__Default: "Data Source=/app/data/person_identification.db"
+      # Creates the first administrator when there are no accounts. Set ADMIN_PASSWORD outside git.
+      Auth__AdminPassword: "${ADMIN_PASSWORD:-}"
     volumes:
       - dashboard-data:/app/data
 

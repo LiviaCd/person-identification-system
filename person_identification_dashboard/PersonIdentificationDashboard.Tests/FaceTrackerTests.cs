@@ -133,9 +133,37 @@ public sealed class FaceTrackerTests
         See(0, 100);
         var id = Visible()[0].TrackId;
 
+        See(0.1);
         See(1.5, 100);
 
         Assert.NotEqual(id, Visible()[0].TrackId);
+    }
+
+    [Fact]
+    public void ProcessingStallKeepsTheNameAndRechecks()
+    {
+        See(0, 100);
+        Identify(0, Maria);
+        var id = Visible()[0].TrackId;
+
+        See(2, 100);
+
+        var face = Assert.Single(Visible());
+        Assert.Equal(id, face.TrackId);
+        Assert.Equal(Maria, face.PersonId);
+        Identify(2, Ion); // someone else may have taken the place during the stall
+        Assert.Equal(Ion, Assert.Single(Visible()).PersonId);
+    }
+
+    [Fact]
+    public void VeryLongStallStartsANewTrack()
+    {
+        See(0, 100);
+        Identify(0, Maria);
+
+        See(4, 100);
+
+        Assert.True(Assert.Single(Visible()).IsPending);
     }
 
     [Fact]

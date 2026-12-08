@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using PersonIdentificationDashboard.Application.Common.Interfaces;
 
 namespace PersonIdentificationDashboard.Application.Identification;
@@ -12,10 +13,13 @@ namespace PersonIdentificationDashboard.Application.Identification;
 /// for a moment) it is re-checked at once. After a crossing or a longer absence, a result still
 /// being computed is discarded; after a brief one it is kept, and a fresh check follows.
 ///
+/// A stall in processing is not an absence: a face that was in the previous frame keeps its track
+/// and name across it, up to a limit, and is re-checked.
+///
 /// Each session uses its own instance. Thread-safe, because detection and identification run
 /// concurrently.
 /// </summary>
-public sealed class FaceTracker
+public sealed class FaceTracker(ILogger? logger = null)
 {
     private const double MinMatchOverlap = 0.3;
     private const double CrossingOverlap = 0.05;
@@ -23,6 +27,7 @@ public sealed class FaceTracker
 
     private static readonly TimeSpan BriefGap = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan KeepLostTrack = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan MaxStall = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan MaxPrediction = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan RecheckKnown = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan[] RecheckUnknown =
@@ -31,13 +36,35 @@ public sealed class FaceTracker
     private readonly Lock _gate = new();
     private readonly List<Track> _tracks = [];
     private int _lastId;
+    private DateTimeOffset? _lastFrameAt;
 
     /// <summary>Matches the faces of a frame captured at <paramref name="now"/> to the tracks.</summary>
     public void Update(IReadOnlyList<DetectedFace> faces, DateTimeOffset now)
     {
         lock (_gate)
         {
-            _tracks.RemoveAll(t => now - t.LastSeenAt > KeepLostTrack);
+            if (now - _lastFrameAt is { } frameGap && frameGap > BriefGap)
+            {
+                logger?.LogInformation(
+                    "Tracker: {GapMs:F0} ms between processed frames", frameGap.TotalMilliseconds);
+            }
+
+            _lastFrameAt = now;
+
+            _tracks.RemoveAll(t =>
+            {
+                var unseen = now - t.LastSeenAt;
+                // A track still visible was not missed by any frame: only time has passed.
+                if (unseen <= (t.IsVisible ? MaxStall : KeepLostTrack))
+                {
+                    return false;
+                }
+
+                logger?.LogInformation(
+                    "Tracker: track {TrackId} removed, not seen for {GapMs:F0} ms (identified: {IsIdentified})",
+                    t.Id, unseen.TotalMilliseconds, t.IsIdentified);
+                return true;
+            });
 
             var pairs =
                 from track in _tracks
@@ -67,7 +94,12 @@ public sealed class FaceTracker
 
             foreach (var face in faces.Where(f => !used.Contains(f)))
             {
+                // The best overlap tells a face that jumped away from its track from a truly new one.
+                var bestOverlap = _tracks.Select(t => Overlap(Predict(t, now), face.Box)).DefaultIfEmpty().Max();
                 _tracks.Add(new Track(++_lastId, face, now));
+                logger?.LogInformation(
+                    "Tracker: track {TrackId} created, best overlap with existing tracks {Overlap:F2}, face {Width:F0}x{Height:F0}",
+                    _lastId, bestOverlap, face.Box.Width, face.Box.Height);
             }
 
             DetectCrossings();
@@ -147,6 +179,10 @@ public sealed class FaceTracker
             }
             else
             {
+                logger?.LogInformation(
+                    "Tracker: track {TrackId} got a different result (match: {IsMatch}, confidence {Confidence:F3}), checking again",
+                    track.Id, personId is not null, confidence);
+
                 // One different result could be a bad frame: check again right away.
                 track.HasChallenger = true;
                 track.ChallengerId = personId;
@@ -204,7 +240,7 @@ public sealed class FaceTracker
         return box with { X = box.X + track.VelocityX * seconds, Y = box.Y + track.VelocityY * seconds };
     }
 
-    private static void Move(Track track, DetectedFace face, DateTimeOffset now)
+    private void Move(Track track, DetectedFace face, DateTimeOffset now)
     {
         var seconds = (float)(now - track.LastSeenAt).TotalSeconds;
         if (seconds > 0)
@@ -219,6 +255,9 @@ public sealed class FaceTracker
         // Back after a gap: keep the name on screen, but let a new result overrule it.
         if (!track.IsVisible)
         {
+            logger?.LogInformation(
+                "Tracker: track {TrackId} seen again after {GapMs:F0} ms", track.Id, (now - track.LastSeenAt).TotalMilliseconds);
+
             if (now - track.LastSeenAt < BriefGap)
             {
                 // Typically a single missed detection: not worth discarding work in progress.
@@ -231,6 +270,13 @@ public sealed class FaceTracker
                 Recheck(track);
             }
         }
+        else if (now - track.LastSeenAt > KeepLostTrack)
+        {
+            logger?.LogInformation(
+                "Tracker: track {TrackId} kept across a {GapMs:F0} ms stall, checking again",
+                track.Id, (now - track.LastSeenAt).TotalMilliseconds);
+            Recheck(track);
+        }
 
         track.Face = face;
         track.LastSeenAt = now;
@@ -242,15 +288,20 @@ public sealed class FaceTracker
         // Recently lost tracks count too: in a crossing the detector often loses the face behind.
         foreach (var track in _tracks.Where(t => t.IsVisible))
         {
-            var crossing = _tracks.Any(o => o != track && Overlap(o.Face.Box, track.Face.Box) > CrossingOverlap);
+            var other = _tracks.FirstOrDefault(o => o != track && Overlap(o.Face.Box, track.Face.Box) > CrossingOverlap);
+            var crossing = other is not null;
 
             if (crossing && !track.IsCrossing)
             {
+                logger?.LogInformation(
+                    "Tracker: track {TrackId} crossing track {OtherId} (overlap {Overlap:F2}, other visible: {OtherVisible})",
+                    track.Id, other!.Id, Overlap(other.Face.Box, track.Face.Box), other.IsVisible);
                 Recheck(track);
             }
             else if (!crossing && track.IsCrossing)
             {
                 // The two may have swapped places: drop the name until it is verified again.
+                logger?.LogInformation("Tracker: track {TrackId} crossing ended, name cleared", track.Id);
                 Recheck(track);
                 track.IsIdentified = false;
                 track.PersonId = null;

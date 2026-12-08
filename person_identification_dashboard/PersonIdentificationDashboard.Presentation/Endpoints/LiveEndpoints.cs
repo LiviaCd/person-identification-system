@@ -1,4 +1,5 @@
 using PersonIdentificationDashboard.Application.LiveIdentification;
+using PersonIdentificationDashboard.Presentation.Auth;
 
 namespace PersonIdentificationDashboard.Presentation.Endpoints;
 
@@ -6,7 +7,8 @@ public static class LiveEndpoints
 {
     public static RouteGroupBuilder MapLiveEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/live-sessions").WithTags("Live identification");
+        var group = app.MapGroup("/api/live-sessions").WithTags("Live identification")
+            .RequireAuthorization(Policies.Biometrics);
 
         group.MapPost("/", (StartLiveSessionRequest request, ILiveIdentificationSessionManager manager) =>
         {

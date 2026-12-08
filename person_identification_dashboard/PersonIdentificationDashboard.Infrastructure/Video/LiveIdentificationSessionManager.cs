@@ -30,6 +30,7 @@ public sealed class LiveIdentificationSessionManager(
     private static readonly TimeSpan DetectionInterval = TimeSpan.FromMilliseconds(40);
     private static readonly TimeSpan HistoryInterval = TimeSpan.FromSeconds(5);
 
+    private static readonly TimeSpan SlowFrameRead = TimeSpan.FromMilliseconds(200);
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(5);
 
     private readonly ConcurrentDictionary<Guid, Session> _sessions = new();
@@ -39,7 +40,7 @@ public sealed class LiveIdentificationSessionManager(
         var frameSource = frameSourceFactory.Open(videoSource);
 
         var sessionId = Guid.NewGuid();
-        var session = new Session(frameSource, new CancellationTokenSource(), DateTimeOffset.UtcNow);
+        var session = new Session(frameSource, new CancellationTokenSource(), DateTimeOffset.UtcNow, new FaceTracker(logger));
         _sessions[sessionId] = session;
 
         session.LoopTask = Task.Run(() => RunSessionAsync(sessionId, session));
@@ -86,7 +87,7 @@ public sealed class LiveIdentificationSessionManager(
         }
     }
 
-    private static void RunCaptureLoop(Session session, ChannelWriter<CapturedFrame> pending, CancellationToken cancellationToken)
+    private void RunCaptureLoop(Session session, ChannelWriter<CapturedFrame> pending, CancellationToken cancellationToken)
     {
         var frameInterval = session.FrameSource.FrameInterval;
         var clock = Stopwatch.StartNew();
@@ -96,9 +97,16 @@ public sealed class LiveIdentificationSessionManager(
         {
             while (!cancellationToken.IsCancellationRequested)
             {
+                var readStarted = clock.Elapsed;
                 if (!session.FrameSource.TryReadFrame(out var frame))
                 {
                     break; // end of stream (e.g. a video file finished)
+                }
+
+                var readTime = clock.Elapsed - readStarted;
+                if (readTime > SlowFrameRead)
+                {
+                    logger.LogInformation("Timing: reading a video frame took {ElapsedMs:F0} ms", readTime.TotalMilliseconds);
                 }
 
                 session.PublishFrame(frame.JpegBytes);
@@ -247,7 +255,7 @@ public sealed class LiveIdentificationSessionManager(
 
     private sealed record CapturedFrame(RawImageFrame Raw, DateTimeOffset CapturedAtUtc);
 
-    private sealed class Session(IVideoFrameSource frameSource, CancellationTokenSource cts, DateTimeOffset startedAtUtc)
+    private sealed class Session(IVideoFrameSource frameSource, CancellationTokenSource cts, DateTimeOffset startedAtUtc, FaceTracker tracker)
     {
         private volatile TaskCompletionSource<byte[]?> _nextFrame = NewFrameSignal();
 
@@ -272,7 +280,7 @@ public sealed class LiveIdentificationSessionManager(
 
         public IReadOnlyList<TrackedFaceDto> LatestFaces { get; set; } = [];
 
-        public FaceTracker Tracker { get; } = new();
+        public FaceTracker Tracker { get; } = tracker;
 
         public AttemptLogThrottle HistoryThrottle { get; } = new(HistoryInterval);
 
