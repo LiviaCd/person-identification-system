@@ -3,6 +3,8 @@ using PersonIdentificationDashboard.Application.Common.Interfaces;
 using PersonIdentificationDashboard.Application.LiveIdentification;
 using PersonIdentificationDashboard.Infrastructure.Common;
 using PersonIdentificationDashboard.Infrastructure.FaceRecognition;
+using PersonIdentificationDashboard.Infrastructure.Patterns.Creational.FactoryMethod;
+using PersonIdentificationDashboard.Infrastructure.Patterns.Creational.Singleton;
 using PersonIdentificationDashboard.Infrastructure.Video;
 
 namespace PersonIdentificationDashboard.Infrastructure;

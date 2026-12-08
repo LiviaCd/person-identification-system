@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using OpenCvSharp;
 using PersonIdentificationDashboard.Application.Common.Interfaces;
 
-namespace PersonIdentificationDashboard.Infrastructure.Video;
+namespace PersonIdentificationDashboard.Infrastructure.Patterns.Creational.FactoryMethod;
 
 /// <summary>
 /// Reads frames from a webcam, RTSP/HTTP stream, or video file via OpenCvSharp. Each frame is

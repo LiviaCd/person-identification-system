@@ -1,6 +1,6 @@
 using OpenCvSharp;
 
-namespace PersonIdentificationDashboard.Infrastructure.Video;
+namespace PersonIdentificationDashboard.Infrastructure.Patterns.Creational.FactoryMethod;
 
 public sealed class CameraFrameSource : OpenCvVideoFrameSource
 {

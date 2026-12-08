@@ -1,7 +1,8 @@
 using OpenCvSharp;
 using PersonIdentificationDashboard.Application.Common.Interfaces;
+using PersonIdentificationDashboard.Infrastructure.Video;
 
-namespace PersonIdentificationDashboard.Infrastructure.Video;
+namespace PersonIdentificationDashboard.Infrastructure.Patterns.Creational.FactoryMethod;
 
 // Factory Method: VideoSourceCreator holds what is common to opening any source, and each
 // subclass decides which frame source to create.

@@ -1,6 +1,6 @@
 using FaceAiSharp;
 
-namespace PersonIdentificationDashboard.Infrastructure.FaceRecognition;
+namespace PersonIdentificationDashboard.Infrastructure.Patterns.Creational.Singleton;
 
 /// <summary>
 /// Singleton: the face detection and embedding models are large and slow to load, so the process

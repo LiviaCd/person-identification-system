@@ -1,4 +1,5 @@
 using OpenCvSharp;
+using PersonIdentificationDashboard.Infrastructure.Patterns.Creational.FactoryMethod;
 using PersonIdentificationDashboard.Infrastructure.Video;
 using Xunit;
 

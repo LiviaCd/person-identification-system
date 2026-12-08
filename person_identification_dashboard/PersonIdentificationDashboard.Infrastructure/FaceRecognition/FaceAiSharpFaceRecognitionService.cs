@@ -1,9 +1,10 @@
-using System.Diagnostics;
 using FaceAiSharp;
 using Microsoft.Extensions.Logging;
 using PersonIdentificationDashboard.Application.Common.Interfaces;
+using PersonIdentificationDashboard.Infrastructure.Patterns.Creational.Singleton;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
+using System.Diagnostics;
 
 namespace PersonIdentificationDashboard.Infrastructure.FaceRecognition;
 
