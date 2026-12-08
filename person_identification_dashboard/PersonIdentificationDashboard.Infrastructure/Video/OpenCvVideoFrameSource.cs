@@ -9,42 +9,18 @@ namespace PersonIdentificationDashboard.Infrastructure.Video;
 /// produced both as JPEG bytes (for serving a live preview over HTTP) and as raw RGB24 pixels
 /// (so face recognition can run directly on it without re-decoding the JPEG).
 /// </summary>
-public sealed class OpenCvVideoFrameSource : IVideoFrameSource
+public abstract class OpenCvVideoFrameSource : IVideoFrameSource
 {
-    private const int CameraWidth = 640;
-    private const int CameraHeight = 480;
     private const int PreviewJpegQuality = 70;
 
     private readonly VideoCapture _capture;
 
-    public OpenCvVideoFrameSource(string source)
-    {
-        var isCamera = int.TryParse(source, out var deviceIndex);
-        _capture = isCamera
-            ? new VideoCapture(deviceIndex)
-            : new VideoCapture(source);
+    protected OpenCvVideoFrameSource(VideoCapture capture) => _capture = capture;
 
-        if (!_capture.IsOpened())
-        {
-            _capture.Dispose();
-            throw new VideoSourceNotAvailableException(source);
-        }
+    public bool IsOpened => _capture.IsOpened();
 
-        if (isCamera)
-        {
-            // Requests only: a camera or capture backend may ignore any of these.
-            _capture.Set(VideoCaptureProperties.FrameWidth, CameraWidth);
-            _capture.Set(VideoCaptureProperties.FrameHeight, CameraHeight);
-            _capture.Set(VideoCaptureProperties.BufferSize, 1);
-        }
-        else if (File.Exists(source))
-        {
-            var fps = _capture.Fps;
-            FrameInterval = TimeSpan.FromSeconds(1 / (fps is > 0 and <= 240 ? fps : 25));
-        }
-    }
-
-    public TimeSpan? FrameInterval { get; }
+    /// <summary>Null for live sources, where reading already blocks until the next frame.</summary>
+    public virtual TimeSpan? FrameInterval => null;
 
     public bool TryReadFrame(out VideoFrame frame)
     {
@@ -75,9 +51,4 @@ public sealed class OpenCvVideoFrameSource : IVideoFrameSource
     }
 
     public void Dispose() => _capture.Dispose();
-}
-
-public sealed class OpenCvVideoFrameSourceFactory : IVideoFrameSourceFactory
-{
-    public IVideoFrameSource Open(string source) => new OpenCvVideoFrameSource(source);
 }

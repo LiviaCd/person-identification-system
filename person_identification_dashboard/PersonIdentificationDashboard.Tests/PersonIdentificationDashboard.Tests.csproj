@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\PersonIdentificationDashboard.Application\PersonIdentificationDashboard.Application.csproj" />
+    <ProjectReference Include="..\PersonIdentificationDashboard.Infrastructure\PersonIdentificationDashboard.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
