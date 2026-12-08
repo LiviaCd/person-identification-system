@@ -27,14 +27,11 @@ public sealed class FaceAiSharpFaceRecognitionService : IFaceRecognitionService
 
     private readonly ILogger<FaceAiSharpFaceRecognitionService> _logger;
 
-    public FaceAiSharpFaceRecognitionService(
-        IFaceDetectorWithLandmarks detector,
-        IFaceEmbeddingsGenerator embeddingsGenerator,
-        ILogger<FaceAiSharpFaceRecognitionService> logger)
+    public FaceAiSharpFaceRecognitionService(FaceModels models, ILogger<FaceAiSharpFaceRecognitionService> logger)
     {
         _logger = logger;
-        _detector = detector;
-        _embeddingsGenerator = embeddingsGenerator;
+        _detector = models.Detector;
+        _embeddingsGenerator = models.EmbeddingsGenerator;
     }
 
     public async Task<FaceExtractionResult> ExtractEmbeddingAsync(Stream imageStream, CancellationToken cancellationToken)

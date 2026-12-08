@@ -1,4 +1,3 @@
-using FaceAiSharp;
 using Microsoft.Extensions.DependencyInjection;
 using PersonIdentificationDashboard.Application.Common.Interfaces;
 using PersonIdentificationDashboard.Application.LiveIdentification;
@@ -12,8 +11,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services)
     {
-        services.AddSingleton(_ => FaceAiSharpBundleFactory.CreateFaceDetectorWithLandmarks());
-        services.AddSingleton(_ => FaceAiSharpBundleFactory.CreateFaceEmbeddingsGenerator());
+        services.AddSingleton(_ => FaceModels.Instance);
         services.AddSingleton<IFaceRecognitionService, FaceAiSharpFaceRecognitionService>();
         services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
 
