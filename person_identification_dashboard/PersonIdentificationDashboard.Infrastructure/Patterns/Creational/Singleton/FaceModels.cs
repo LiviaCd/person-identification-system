@@ -1,4 +1,5 @@
 using FaceAiSharp;
+using Microsoft.ML.OnnxRuntime;
 
 namespace PersonIdentificationDashboard.Infrastructure.Patterns.Creational.Singleton;
 
@@ -6,15 +7,22 @@ namespace PersonIdentificationDashboard.Infrastructure.Patterns.Creational.Singl
 /// Singleton: the face detection and embedding models are large and slow to load, so the process
 /// holds exactly one copy. It is created on first use; <see cref="Lazy{T}"/> makes that safe when
 /// several threads ask at once.
+///
+/// Detection runs every frame while identification runs beside it, so both models share the CPU.
+/// By default each ONNX session starts a thread per core and the two fight for the same cores,
+/// which slows detection down. Each session gets a fixed, smaller pool instead.
 /// </summary>
 public sealed class FaceModels
 {
+    private const int DetectorThreads = 4;
+    private const int EmbeddingThreads = 4;
+
     private static readonly Lazy<FaceModels> LazyInstance = new(() => new FaceModels());
 
     private FaceModels()
     {
-        Detector = FaceAiSharpBundleFactory.CreateFaceDetectorWithLandmarks();
-        EmbeddingsGenerator = FaceAiSharpBundleFactory.CreateFaceEmbeddingsGenerator();
+        Detector = FaceAiSharpBundleFactory.CreateFaceDetectorWithLandmarks(CreateSessionOptions(DetectorThreads));
+        EmbeddingsGenerator = FaceAiSharpBundleFactory.CreateFaceEmbeddingsGenerator(CreateSessionOptions(EmbeddingThreads));
     }
 
     public static FaceModels Instance => LazyInstance.Value;
@@ -22,4 +30,19 @@ public sealed class FaceModels
     public IFaceDetectorWithLandmarks Detector { get; }
 
     public IFaceEmbeddingsGenerator EmbeddingsGenerator { get; }
+
+    private static SessionOptions CreateSessionOptions(int threads)
+    {
+        // Never ask for more threads than the machine has.
+        var options = new SessionOptions
+        {
+            IntraOpNumThreads = Math.Min(threads, Environment.ProcessorCount),
+            InterOpNumThreads = 1,
+            ExecutionMode = ExecutionMode.ORT_SEQUENTIAL,
+        };
+
+        // Idle worker threads otherwise spin and burn cores that the other model needs.
+        options.AddSessionConfigEntry("session.intra_op.allow_spinning", "0");
+        return options;
+    }
 }

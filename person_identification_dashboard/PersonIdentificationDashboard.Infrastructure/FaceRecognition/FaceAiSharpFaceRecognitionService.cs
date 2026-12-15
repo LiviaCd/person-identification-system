@@ -4,6 +4,7 @@ using PersonIdentificationDashboard.Application.Common.Interfaces;
 using PersonIdentificationDashboard.Infrastructure.Patterns.Creational.Singleton;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
+using SixLabors.ImageSharp.Processing;
 using System.Diagnostics;
 
 namespace PersonIdentificationDashboard.Infrastructure.FaceRecognition;
@@ -22,6 +23,9 @@ namespace PersonIdentificationDashboard.Infrastructure.FaceRecognition;
 public sealed class FaceAiSharpFaceRecognitionService : IFaceRecognitionService
 {
     private static readonly TimeSpan SlowDetection = TimeSpan.FromMilliseconds(200);
+
+    /// <summary>Width of the frame copy used for live detection (320x240 for a 640x480 frame).</summary>
+    private const int DetectionWidth = 320;
 
     private readonly IFaceDetectorWithLandmarks _detector;
     private readonly IFaceEmbeddingsGenerator _embeddingsGenerator;
@@ -45,6 +49,17 @@ public sealed class FaceAiSharpFaceRecognitionService : IFaceRecognitionService
     {
         using var image = Image.LoadPixelData<Rgb24>(frame.PixelData, frame.Width, frame.Height);
 
+        // Detection cost grows with pixel count, so it runs on a smaller copy. Results are scaled
+        // back to the full frame, which identification still uses for alignment and embedding.
+        var scale = Math.Min(1f, DetectionWidth / (float)frame.Width);
+        if (scale < 1f)
+        {
+            image.Mutate(x => x.Resize(
+                DetectionWidth,
+                Math.Max(1, (int)MathF.Round(frame.Height * scale)),
+                KnownResamplers.Triangle));
+        }
+
         var timer = Stopwatch.StartNew();
         var faces = _detector.DetectFaces(image);
         _logger.Log(
@@ -52,11 +67,12 @@ public sealed class FaceAiSharpFaceRecognitionService : IFaceRecognitionService
             "Timing: face detection on {Width}x{Height} took {ElapsedMs} ms, {FaceCount} face(s)",
             image.Width, image.Height, timer.ElapsedMilliseconds, faces.Count);
 
+        var inverse = 1f / scale;
         IReadOnlyList<DetectedFace> detected = faces
             .Where(f => f.Landmarks is { Count: > 0 })
             .Select(f => new DetectedFace(
-                new FaceBox(f.Box.X, f.Box.Y, f.Box.Width, f.Box.Height),
-                f.Landmarks!.Select(p => new FacePoint(p.X, p.Y)).ToArray()))
+                new FaceBox(f.Box.X * inverse, f.Box.Y * inverse, f.Box.Width * inverse, f.Box.Height * inverse),
+                f.Landmarks!.Select(p => new FacePoint(p.X * inverse, p.Y * inverse)).ToArray()))
             .ToArray();
 
         return Task.FromResult(detected);
