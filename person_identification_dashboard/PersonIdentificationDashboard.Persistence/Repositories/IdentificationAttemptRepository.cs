@@ -19,4 +19,13 @@ public sealed class IdentificationAttemptRepository(AppDbContext dbContext) : II
 
     public Task<int> CountAsync(CancellationToken cancellationToken) =>
         dbContext.IdentificationAttempts.CountAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<IdentificationAttempt>> GetSinceAsync(
+        DateTimeOffset sinceUtc,
+        CancellationToken cancellationToken) =>
+        await dbContext.IdentificationAttempts
+            .AsNoTracking()
+            .Where(a => a.AttemptedAtUtc >= sinceUtc)
+            .OrderBy(a => a.AttemptedAtUtc)
+            .ToListAsync(cancellationToken);
 }

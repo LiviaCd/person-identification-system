@@ -1,7 +1,15 @@
 @page
+@using System.Globalization
 @model PersonIdentificationDashboard.Presentation.Pages.IndexModel
 @{
     ViewData["Title"] = "Dashboard";
+
+    var inv = CultureInfo.InvariantCulture;
+    string Percent(double value) => value.ToString("0.##", inv) + "%";
+
+    var activity = Model.Activity;
+    var lastDay = activity.Days.Count > 0 ? activity.Days[^1].Date : default;
+    var peakDay = activity.Days.Count > 0 ? activity.Days.MaxBy(d => d.Total) : null;
 }
 
 @if (!Model.CanSeeBiometrics)
@@ -22,7 +30,7 @@
     <div class="page__header">
         <div>
             <h1 class="page__title">Dashboard</h1>
-            <p class="page__subtitle">Overview of enrolled persons and recent identification activity.</p>
+            <p class="page__subtitle">Enrolled persons and identification activity over the last @IndexModel.ActivityDays days.</p>
         </div>
         <div class="page__actions">
             <a class="btn btn-secondary" asp-page="/Persons/Index">Manage persons</a>
@@ -39,21 +47,240 @@
         <div class="stat-tile">
             <div class="stat-tile__label">Identification attempts</div>
             <div class="stat-tile__value">@Model.TotalIdentifications</div>
+            <div class="stat-tile__hint">@activity.Total in the last @IndexModel.ActivityDays days</div>
         </div>
         <div class="stat-tile">
             <div class="stat-tile__label">Match rate</div>
             <div class="stat-tile__value stat-tile__value--accent">@Model.MatchRatePercent%</div>
+            <div class="confidence" role="img" aria-label="Match rate @Model.MatchRatePercent percent">
+                <div class="confidence__track">
+                    <div class="confidence__fill" style="width: @(Model.MatchRatePercent)%"></div>
+                </div>
+            </div>
+            <div class="stat-tile__hint">
+                @if (activity.Total == 0)
+                {
+                    <text>No attempts in the last @IndexModel.ActivityDays days</text>
+                }
+                else
+                {
+                    <text>@activity.Matched of @activity.Total attempts, last @IndexModel.ActivityDays days</text>
+                }
+            </div>
         </div>
     </div>
 
-    <div class="card-grid">
-        <div class="card">
-            <div class="card__title">Recently enrolled</div>
+    <div class="card-grid card-grid--spaced">
+        <section class="card" aria-labelledby="daysTitle">
+            <div class="card__head">
+                <div>
+                    <h2 class="card__title" id="daysTitle">Identifications per day</h2>
+                    <p class="card__sub">Last @IndexModel.ActivityDays days</p>
+                </div>
+                <ul class="legend" aria-label="Legend">
+                    <li><span class="legend__swatch legend__swatch--match"></span>Matched</li>
+                    <li><span class="legend__swatch legend__swatch--nomatch"></span>No match</li>
+                </ul>
+            </div>
+
+            @if (activity.Total == 0)
+            {
+                <div class="empty-state">
+                    <div class="empty-state__title">No attempts in the last @IndexModel.ActivityDays days</div>
+                    <p>Identify a photo or start a live session to see activity here.</p>
+                    <a class="btn btn-secondary btn-sm" asp-page="/Identify/Index">Identify a photo</a>
+                </div>
+            }
+            else
+            {
+                <div class="chart">
+                    <div class="chart__yaxis" aria-hidden="true">
+                        @foreach (var tick in Model.DayScale.Ticks)
+                        {
+                            <span class="chart__ytick" style="bottom: @Percent(Model.DayScale.Percent(tick))">@tick</span>
+                        }
+                    </div>
+
+                    <div class="chart__plot">
+                        @foreach (var tick in Model.DayScale.Ticks.Skip(1))
+                        {
+                            <div class="chart__grid" style="bottom: @Percent(Model.DayScale.Percent(tick))" aria-hidden="true"></div>
+                        }
+
+                        <div class="chart__cols">
+                            @foreach (var day in activity.Days)
+                            {
+                                var title = day.Date.ToString("dddd, MMM d", inv);
+                                <div class="chart__col" tabindex="0" role="img"
+                                     data-tip-title="@title"
+                                     data-tip-matched="@day.Matched"
+                                     data-tip-nomatch="@day.NoMatch"
+                                     aria-label="@title: @day.Matched matched, @day.NoMatch no match">
+                                    @if (day.Total > 0)
+                                    {
+                                        <div class="chart__bar" style="height: @Percent(Model.DayScale.Percent(day.Total))">
+                                            @if (day.Matched > 0)
+                                            {
+                                                <div class="chart__seg chart__seg--match" style="flex: @day.Matched 1 0px"></div>
+                                            }
+                                            @if (day.NoMatch > 0)
+                                            {
+                                                <div class="chart__seg chart__seg--nomatch" style="flex: @day.NoMatch 1 0px"></div>
+                                            }
+                                            @if (day == peakDay)
+                                            {
+                                                <span class="chart__peak">@day.Total</span>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="chart__xaxis chart__xaxis--days" aria-hidden="true">
+                        @foreach (var day in activity.Days)
+                        {
+                            <span class="@(day.Date == lastDay ? "is-today" : null)">@(day.Date == lastDay ? "Today" : day.Date.ToString("ddd d", inv))</span>
+                        }
+                    </div>
+                </div>
+
+                <details class="chart-table">
+                    <summary>View as table</summary>
+                    <div class="table-wrap">
+                        <table class="data">
+                            <thead>
+                                <tr><th>Day</th><th>Matched</th><th>No match</th><th>Total</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var day in activity.Days)
+                                {
+                                    <tr>
+                                        <td class="cell-primary">@day.Date.ToString("ddd, MMM d", inv)</td>
+                                        <td>@day.Matched</td>
+                                        <td>@day.NoMatch</td>
+                                        <td>@day.Total</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            }
+        </section>
+
+        <section class="card" aria-labelledby="confidenceTitle">
+            <div class="card__head">
+                <div>
+                    <h2 class="card__title" id="confidenceTitle">How sure the matches are</h2>
+                    <p class="card__sub">Confidence of each attempt, last @IndexModel.ActivityDays days</p>
+                </div>
+                <ul class="legend" aria-label="Legend">
+                    <li><span class="legend__swatch legend__swatch--match"></span>Matched</li>
+                    <li><span class="legend__swatch legend__swatch--nomatch"></span>No match</li>
+                </ul>
+            </div>
+
+            @if (activity.ConfidenceBins.Sum(b => b.Total) == 0)
+            {
+                <div class="empty-state">
+                    <div class="empty-state__title">No confidence values yet</div>
+                    <p>They appear here once attempts have been recorded.</p>
+                </div>
+            }
+            else
+            {
+                <div class="chart chart--hist">
+                    <div class="chart__yaxis" aria-hidden="true">
+                        @foreach (var tick in Model.ConfidenceScale.Ticks)
+                        {
+                            <span class="chart__ytick" style="bottom: @Percent(Model.ConfidenceScale.Percent(tick))">@tick</span>
+                        }
+                    </div>
+
+                    <div class="chart__plot">
+                        @foreach (var tick in Model.ConfidenceScale.Ticks.Skip(1))
+                        {
+                            <div class="chart__grid" style="bottom: @Percent(Model.ConfidenceScale.Percent(tick))" aria-hidden="true"></div>
+                        }
+
+                        <div class="chart__cols">
+                            @foreach (var bin in activity.ConfidenceBins)
+                            {
+                                var range = bin.From.ToString("0.00", inv) + "–" + bin.To.ToString("0.00", inv);
+                                <div class="chart__col" role="img" aria-label="Confidence @range: @bin.Matched matched, @bin.NoMatch no match"
+                                     tabindex="@(bin.Total > 0 ? "0" : null)"
+                                     data-tip-title="@(bin.Total > 0 ? "Confidence " + range : null)"
+                                     data-tip-matched="@bin.Matched"
+                                     data-tip-nomatch="@bin.NoMatch">
+                                    @if (bin.Total > 0)
+                                    {
+                                        <div class="chart__bar" style="height: @Percent(Model.ConfidenceScale.Percent(bin.Total))">
+                                            @if (bin.Matched > 0)
+                                            {
+                                                <div class="chart__seg chart__seg--match" style="flex: @bin.Matched 1 0px"></div>
+                                            }
+                                            @if (bin.NoMatch > 0)
+                                            {
+                                                <div class="chart__seg chart__seg--nomatch" style="flex: @bin.NoMatch 1 0px"></div>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        <div class="chart__threshold" style="left: @Percent(activity.MatchThreshold * 100)" aria-hidden="true">
+                            <span class="chart__threshold-label">Match threshold @activity.MatchThreshold.ToString("0.00", inv)</span>
+                        </div>
+                    </div>
+
+                    <div class="chart__xaxis chart__xaxis--scale" aria-hidden="true">
+                        @foreach (var tick in new[] { 0.0, 0.2, 0.4, 0.6, 0.8, 1.0 })
+                        {
+                            <span class="chart__xtick" style="left: @Percent(tick * 100)">@tick.ToString("0.0", inv)</span>
+                        }
+                    </div>
+                </div>
+
+                <details class="chart-table">
+                    <summary>View as table</summary>
+                    <div class="table-wrap">
+                        <table class="data">
+                            <thead>
+                                <tr><th>Confidence</th><th>Matched</th><th>No match</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var bin in activity.ConfidenceBins.Where(b => b.Total > 0))
+                                {
+                                    <tr>
+                                        <td class="cell-primary">@bin.From.ToString("0.00", inv)&ndash;@bin.To.ToString("0.00", inv)</td>
+                                        <td>@bin.Matched</td>
+                                        <td>@bin.NoMatch</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="field__hint">Ranges without attempts are left out.</p>
+                </details>
+            }
+        </section>
+    </div>
+
+    <div class="card-grid card-grid--even">
+        <div class="card card--flush">
+            <div class="card__head">
+                <div class="card__title">Recently enrolled</div>
+                <a class="link-accent" asp-page="/Persons/Index">View all</a>
+            </div>
             @if (Model.RecentPersons.Count == 0)
             {
                 <div class="empty-state">
                     <div class="empty-state__title">No one is enrolled yet</div>
                     <p>Register a person to start building the gallery.</p>
+                    <a class="btn btn-secondary btn-sm" asp-page="/Persons/Index">Register a person</a>
                 </div>
             }
             else
@@ -85,13 +312,17 @@
             }
         </div>
 
-        <div class="card">
-            <div class="card__title">Recent identifications</div>
+        <div class="card card--flush">
+            <div class="card__head">
+                <div class="card__title">Recent identifications</div>
+                <a class="link-accent" asp-page="/History/Index">View history</a>
+            </div>
             @if (Model.RecentAttempts.Count == 0)
             {
                 <div class="empty-state">
                     <div class="empty-state__title">No identification attempts yet</div>
-                    <p>Try identifying a photo to see results here.</p>
+                    <p>Identify a photo or start a live session to see results here.</p>
+                    <a class="btn btn-secondary btn-sm" asp-page="/Identify/Index">Identify a photo</a>
                 </div>
             }
             else
@@ -119,8 +350,8 @@
                                             <span class="badge badge-danger">No match</span>
                                         }
                                     </td>
-                                    <td class="mono">@attempt.Confidence?.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)</td>
-                                    <td>@attempt.AttemptedAtUtc.ToLocalTime().ToString("MMM d, HH:mm", System.Globalization.CultureInfo.InvariantCulture)</td>
+                                    <td class="mono">@attempt.Confidence?.ToString("0.000", inv)</td>
+                                    <td>@attempt.AttemptedAtUtc.ToLocalTime().ToString("MMM d, HH:mm", inv)</td>
                                 </tr>
                             }
                         </tbody>
@@ -130,3 +361,7 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}

@@ -2,13 +2,23 @@
     string IsActive(string page) => ViewContext.RouteData.Values["page"]?.ToString()?.StartsWith(page, StringComparison.OrdinalIgnoreCase) == true
         ? "sidebar__link sidebar__link--active"
         : "sidebar__link";
+
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var isAdmin = User.IsInRole("Administrator");
+    var canSeeRecords = User.IsInRole("Police") || isAdmin;
+
+    var userName = User.Identity?.Name ?? "";
+    var userRole = User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value ?? "";
+    var userInitial = userName.Length > 0 ? userName.Substring(0, 1).ToUpperInvariant() : "?";
 }
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#12161c" />
     <title>@ViewData["Title"] &middot; Identity</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%230b7a75' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 11V6a2 2 0 0 1 2-2h5M21 4h5a2 2 0 0 1 2 2v5M28 21v5a2 2 0 0 1-2 2h-5M11 28H6a2 2 0 0 1-2-2v-5'/%3E%3Ccircle cx='16' cy='13.5' r='3.5'/%3E%3Cpath d='M9.5 23c.9-3 3.4-4.5 6.5-4.5s5.6 1.5 6.5 4.5'/%3E%3C/svg%3E" />
     <script>
         // Applied before the first paint, so the page does not flash the wrong theme.
         if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
@@ -16,65 +26,114 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
     <header class="sidebar">
-        <a class="sidebar__brand" asp-page="/Index">Person identification</a>
+        <a class="sidebar__brand" asp-page="/Index">
+            <svg class="sidebar__mark" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 11V6a2 2 0 0 1 2-2h5M21 4h5a2 2 0 0 1 2 2v5M28 21v5a2 2 0 0 1-2 2h-5M11 28H6a2 2 0 0 1-2-2v-5" />
+                <circle cx="16" cy="13.5" r="3.5" />
+                <path d="M9.5 23c.9-3 3.4-4.5 6.5-4.5s5.6 1.5 6.5 4.5" />
+            </svg>
+            Person identification
+        </a>
+
         <nav class="sidebar__nav" aria-label="Main">
             <a class="@IsActive("/Index")" asp-page="/Index">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg>
                 Dashboard
             </a>
-            @if (User.Identity?.IsAuthenticated == true)
+
+            @if (signedIn)
             {
-                <a class="@IsActive("/Alerts")" asp-page="/Alerts/Index">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6M4 17h16M10 20h4" /></svg>
-                    Alerts
-                </a>
+                <div class="sidebar__group">
+                    <div class="sidebar__heading">Monitor</div>
+                    @if (canSeeRecords)
+                    {
+                        <a class="@IsActive("/Live")" asp-page="/Live/Index">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h12v10H3zM15 11l6-3v8l-6-3" /></svg>
+                            Live
+                        </a>
+                    }
+                    <a class="@IsActive("/Alerts")" asp-page="/Alerts/Index">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6M4 17h16M10 20h4" /></svg>
+                        Alerts
+                    </a>
+                </div>
             }
-            @if (User.IsInRole("Police") || User.IsInRole("Administrator"))
+
+            @if (canSeeRecords)
             {
-                <a class="@IsActive("/Persons")" asp-page="/Persons/Index">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2.5 20a6.5 6.5 0 0 1 13 0M16 3.5a4 4 0 0 1 0 7.5M18 14.5a6.5 6.5 0 0 1 3.5 5.5" /></svg>
-                    Persons
-                </a>
-                <a class="@IsActive("/Identify")" asp-page="/Identify/Index">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM16 16l4.5 4.5" /></svg>
-                    Identify
-                </a>
-                <a class="@IsActive("/Live")" asp-page="/Live/Index">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h12v10H3zM15 11l6-3v8l-6-3" /></svg>
-                    Live
-                </a>
-                <a class="@IsActive("/History")" asp-page="/History/Index">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2" /></svg>
-                    History
-                </a>
+                <div class="sidebar__group">
+                    <div class="sidebar__heading">Records</div>
+                    <a class="@IsActive("/Persons")" asp-page="/Persons/Index">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2.5 20a6.5 6.5 0 0 1 13 0M16 3.5a4 4 0 0 1 0 7.5M18 14.5a6.5 6.5 0 0 1 3.5 5.5" /></svg>
+                        Persons
+                    </a>
+                    <a class="@IsActive("/Identify")" asp-page="/Identify/Index">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM16 16l4.5 4.5" /></svg>
+                        Identify
+                    </a>
+                    <a class="@IsActive("/History")" asp-page="/History/Index">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2" /></svg>
+                        History
+                    </a>
+                </div>
             }
-            @if (User.IsInRole("Administrator"))
+
+            @if (isAdmin)
             {
-                <a class="@IsActive("/Users")" asp-page="/Users/Index">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0" /></svg>
-                    Users
-                </a>
-                <a class="@IsActive("/Logs")" asp-page="/Logs/Index">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5" /></svg>
-                    Logs
-                </a>
+                <div class="sidebar__group">
+                    <div class="sidebar__heading">Administration</div>
+                    <a class="@IsActive("/Users")" asp-page="/Users/Index">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0" /></svg>
+                        Users
+                    </a>
+                    <a class="@IsActive("/Logs")" asp-page="/Logs/Index">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5" /></svg>
+                        Logs
+                    </a>
+                </div>
             }
         </nav>
+
         <div class="sidebar__foot">
-            @if (User.Identity?.IsAuthenticated == true)
+            @if (signedIn)
             {
-                <form method="post" asp-page="/Account/Logout">
-                    <button type="submit" class="sidebar__theme">Sign out (@User.Identity.Name)</button>
-                </form>
+                <div class="sidebar__user">
+                    <span class="sidebar__avatar" aria-hidden="true">@userInitial</span>
+                    <div class="sidebar__who">
+                        <div class="sidebar__name">@userName</div>
+                        @if (userRole.Length > 0)
+                        {
+                            <div class="sidebar__role">@userRole</div>
+                        }
+                    </div>
+                </div>
             }
-            <button type="button" class="sidebar__theme" data-theme-toggle>Switch theme</button>
-            <p>Face recognition runs on this server. Photos are not sent anywhere else.</p>
+
+            <div class="sidebar__actions">
+                <button type="button" class="sidebar__btn" data-theme-toggle title="Switch between light and dark theme">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z" /></svg>
+                    Theme
+                </button>
+                @if (signedIn)
+                {
+                    <form method="post" asp-page="/Account/Logout">
+                        <button type="submit" class="sidebar__btn">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h4M16 17l5-5-5-5M21 12H9" /></svg>
+                            Sign out
+                        </button>
+                    </form>
+                }
+            </div>
+
+            <p class="sidebar__note">Face recognition runs on this server. Photos are not sent anywhere else.</p>
         </div>
     </header>
 
     <div class="app-main">
-        <main role="main">
+        <main id="main" role="main">
             @RenderBody()
         </main>
     </div>

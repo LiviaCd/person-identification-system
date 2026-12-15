@@ -11,8 +11,10 @@
   const frameEmpty = document.getElementById('liveFrameEmpty');
   const overlay = document.getElementById('liveOverlay');
 
-  const statusEl = document.getElementById('liveStatus');
+  const facesEl = document.getElementById('liveFaces');
   const framesProcessedEl = document.getElementById('liveFramesProcessed');
+  const rateEl = document.getElementById('liveRate');
+  const delayEl = document.getElementById('liveDelay');
 
   const resultEmpty = document.getElementById('liveResultEmpty');
   const resultList = document.getElementById('liveResultList');
@@ -105,9 +107,46 @@
     return item;
   };
 
-  const renderResult = (snapshot) => {
-    statusEl.style.display = 'block';
+  // Analysis rate over the last second or more, so it does not jump with every poll.
+  let rateSample = null;
+
+  const updateRate = (framesProcessed) => {
+    const now = performance.now();
+    if (!rateSample) {
+      rateSample = { frames: framesProcessed, at: now };
+      return;
+    }
+    const elapsed = now - rateSample.at;
+    if (elapsed < 1000) return;
+    rateEl.textContent = (((framesProcessed - rateSample.frames) * 1000) / elapsed).toFixed(1);
+    rateSample = { frames: framesProcessed, at: now };
+  };
+
+  // Green up to 250 ms, amber up to 500 ms, red beyond: the delay between the camera and the boxes.
+  const delayLevel = (ms) => (ms > 500 ? 'slow' : ms > 250 ? 'warn' : 'ok');
+
+  const updateTelemetry = (snapshot) => {
+    facesEl.textContent = snapshot.latestFaces.length;
     framesProcessedEl.textContent = snapshot.framesProcessed;
+    updateRate(snapshot.framesProcessed);
+
+    if (snapshot.framesProcessed > 0) {
+      const delay = Math.round(snapshot.latestFacesAgeMs);
+      delayEl.textContent = delay;
+      delayEl.parentElement.dataset.level = delayLevel(delay);
+    }
+  };
+
+  const resetTelemetry = () => {
+    rateSample = null;
+    facesEl.textContent = '0';
+    rateEl.textContent = '–';
+    delayEl.textContent = '–';
+    delayEl.parentElement.dataset.level = 'ok';
+  };
+
+  const renderResult = (snapshot) => {
+    updateTelemetry(snapshot);
 
     const leadSeconds = Math.min(snapshot.latestFacesAgeMs / 1000, MAX_LEAD_SECONDS);
     overlay.replaceChildren(...snapshot.latestFaces.map((face) => createFaceBox(face, leadSeconds)));
@@ -172,6 +211,7 @@
     }
     sessionId = null;
     overlay.replaceChildren();
+    resetTelemetry();
     setRunningUi(false);
   };
 

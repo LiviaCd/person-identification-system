@@ -18,7 +18,7 @@
     <div class="live-layout">
         <div class="card">
             <form id="startForm" class="live-toolbar">
-                <label class="field__label" for="videoSource" style="margin:0;">Source</label>
+                <label class="field__label" for="videoSource">Source</label>
                 <input class="input" id="videoSource" name="videoSource" value="0" autocomplete="off" aria-describedby="sourceHint" />
                 <button type="submit" id="startBtn" class="btn btn-primary">Start session</button>
                 <button type="button" id="stopBtn" class="btn btn-danger" style="display:none;">Stop session</button>
@@ -29,6 +29,7 @@
 
             <div class="live-stage">
                 <div id="liveFrameEmpty" class="empty-state">
+                    <svg class="empty-state__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h12v10H3zM15 11l6-3v8l-6-3" /></svg>
                     <div class="empty-state__title">No session running</div>
                     <p>Start a session to see the live feed here.</p>
                 </div>
@@ -37,13 +38,29 @@
                     <div id="liveOverlay" class="live-view__overlay"></div>
                 </div>
             </div>
+
+            <div id="liveStatus" class="telemetry" aria-label="Live figures">
+                <div class="telemetry__item">
+                    <div class="telemetry__label">Faces in view</div>
+                    <div class="telemetry__value"><span id="liveFaces">0</span></div>
+                </div>
+                <div class="telemetry__item">
+                    <div class="telemetry__label">Frames analyzed</div>
+                    <div class="telemetry__value"><span id="liveFramesProcessed">0</span></div>
+                </div>
+                <div class="telemetry__item">
+                    <div class="telemetry__label">Analysis rate</div>
+                    <div class="telemetry__value"><span id="liveRate">&ndash;</span><span class="telemetry__unit">frames/s</span></div>
+                </div>
+                <div class="telemetry__item">
+                    <div class="telemetry__label">Result delay</div>
+                    <div class="telemetry__value" data-level="ok"><span id="liveDelay">&ndash;</span><span class="telemetry__unit">ms</span></div>
+                </div>
+            </div>
         </div>
 
         <div class="card">
             <div class="card__title">Faces in view</div>
-            <div id="liveStatus" class="field__hint" style="margin-bottom: var(--space-md); display:none;">
-                <span id="liveFramesProcessed">0</span> frames analyzed
-            </div>
 
             <div id="liveResultEmpty" class="empty-state">
                 <div class="empty-state__title">No face in view</div>

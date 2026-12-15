@@ -14,8 +14,16 @@
     </script>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body style="display: block;">
-    <main role="main" style="max-width: 380px; margin: 10vh auto; padding: 0 16px;">
+<body class="auth">
+    <main role="main" class="auth__main">
+        <div class="auth__brand">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 11V6a2 2 0 0 1 2-2h5M21 4h5a2 2 0 0 1 2 2v5M28 21v5a2 2 0 0 1-2 2h-5M11 28H6a2 2 0 0 1-2-2v-5" />
+                <circle cx="16" cy="13.5" r="3.5" />
+                <path d="M9.5 23c.9-3 3.4-4.5 6.5-4.5s5.6 1.5 6.5 4.5" />
+            </svg>
+            Person identification
+        </div>
         <div class="card">
             <div class="card__title">Sign in</div>
             @if (Model.ErrorMessage is not null)
