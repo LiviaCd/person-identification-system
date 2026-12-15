@@ -15,10 +15,18 @@
   const framesProcessedEl = document.getElementById('liveFramesProcessed');
   const rateEl = document.getElementById('liveRate');
   const delayEl = document.getElementById('liveDelay');
+  const sessionEl = document.getElementById('liveSession');
 
   const resultEmpty = document.getElementById('liveResultEmpty');
   const resultList = document.getElementById('liveResultList');
   const badge = document.getElementById('liveBadge');
+
+  const eventsEmpty = document.getElementById('liveEventsEmpty');
+  const eventsList = document.getElementById('liveEvents');
+  const presetButtons = document.querySelectorAll('[data-source]');
+
+  // Confidence at which a face counts as a match; the server sends it so the page never repeats the number.
+  const matchThreshold = Number.parseFloat(resultList.dataset.threshold);
 
   let sessionId = null;
   let pollHandle = null;
@@ -33,6 +41,9 @@
   const setRunningUi = (running) => {
     startBtn.style.display = running ? 'none' : 'inline-flex';
     sourceInput.disabled = running;
+    presetButtons.forEach((button) => {
+      button.disabled = running;
+    });
     stopBtn.style.display = running ? 'inline-flex' : 'none';
     badge.className = `badge badge-${running ? 'success' : 'neutral'}`;
     badge.textContent = running ? 'Live' : 'Stopped';
@@ -88,23 +99,110 @@
     status.className = `badge badge-${STATUS[tone].badge}`;
     status.textContent = STATUS[tone].text;
 
-    const head = createElement('face-item__head');
-    head.append(createElement('face-item__name', face.isPending ? 'New face' : label), status);
+    const initial = face.isPending ? '…' : face.isMatch ? face.fullName.charAt(0).toUpperCase() : '?';
+    const avatar = createElement('face-item__avatar', initial);
+    avatar.setAttribute('aria-hidden', 'true');
 
-    const item = createElement('face-item');
-    item.append(head, createElement('face-item__detail', detail));
+    const who = createElement('face-item__who');
+    who.append(createElement('face-item__name', face.isPending ? 'New face' : label), createElement('face-item__detail', detail));
+
+    const head = createElement('face-item__head');
+    head.append(avatar, who, status);
+
+    const item = createElement(`face-item face-item--${tone}`);
+    item.append(head);
 
     if (!face.isPending) {
+      const percent = (value) => (Math.max(0, Math.min(1, value)) * 100).toFixed(1) + '%';
+
       const fill = createElement(`confidence__fill confidence__fill--${face.isMatch ? 'success' : 'danger'}`);
-      fill.style.width = (Math.max(0, Math.min(1, face.confidence)) * 100).toFixed(1) + '%';
+      fill.style.width = percent(face.confidence);
+
       const track = createElement('confidence__track');
       track.append(fill);
+
+      if (Number.isFinite(matchThreshold)) {
+        const tick = createElement('confidence__tick');
+        tick.style.left = percent(matchThreshold);
+        tick.title = `Match threshold ${matchThreshold}`;
+        track.append(tick);
+      }
+
       const confidence = createElement('confidence');
       confidence.append(track);
       item.append(confidence);
     }
 
     return item;
+  };
+
+  // ---- Session activity: a line when a person is recognized or an unknown face shows up.
+  const EVENT_LIMIT = 8;
+  const SAME_ARRIVAL_MS = 3000; // a face that drops back to "checking" for a moment has not arrived again
+  const lastSeen = new Map();
+  let events = [];
+
+  const createEvent = (event) => {
+    const time = document.createElement('time');
+    time.textContent = event.at;
+
+    const dot = document.createElement('span');
+    dot.className = `event__dot event__dot--${event.tone}`;
+
+    const text = document.createElement('span');
+    text.className = 'event__text';
+    text.textContent = event.text;
+
+    const value = document.createElement('span');
+    value.className = 'event__value';
+    value.textContent = event.value;
+
+    const item = document.createElement('li');
+    item.className = 'event';
+    item.append(time, dot, text, value);
+    return item;
+  };
+
+  const renderEvents = () => {
+    eventsEmpty.style.display = events.length ? 'none' : 'block';
+    eventsList.replaceChildren(...events.map(createEvent));
+  };
+
+  const recordArrival = (key, event) => {
+    const now = performance.now();
+    const before = lastSeen.get(key);
+    lastSeen.set(key, now);
+    if (before !== undefined && now - before < SAME_ARRIVAL_MS) return;
+
+    events = [{ at: new Date().toLocaleTimeString('en-GB'), ...event }, ...events].slice(0, EVENT_LIMIT);
+    renderEvents();
+  };
+
+  const trackEvents = (faces) => {
+    faces.forEach((face) => {
+      if (face.isPending) return;
+      const confidence = face.confidence.toFixed(2);
+
+      if (face.isMatch) {
+        recordArrival(`person:${face.fullName}`, { tone: 'match', text: `${face.fullName} recognized`, value: confidence });
+      } else {
+        recordArrival('unknown', { tone: 'no-match', text: 'Unknown face', value: confidence });
+      }
+    });
+  };
+
+  const resetEvents = () => {
+    lastSeen.clear();
+    events = [];
+    renderEvents();
+  };
+
+  const formatElapsed = (ms) => {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const pad = (value) => String(value).padStart(2, '0');
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    return (hours > 0 ? `${hours}:` : '') + `${pad(minutes)}:${pad(total % 60)}`;
   };
 
   // Analysis rate over the last second or more, so it does not jump with every poll.
@@ -130,6 +228,9 @@
     framesProcessedEl.textContent = snapshot.framesProcessed;
     updateRate(snapshot.framesProcessed);
 
+    const elapsed = formatElapsed(Date.now() - Date.parse(snapshot.startedAtUtc));
+    if (sessionEl.textContent !== elapsed) sessionEl.textContent = elapsed;
+
     if (snapshot.framesProcessed > 0) {
       const delay = Math.round(snapshot.latestFacesAgeMs);
       delayEl.textContent = delay;
@@ -142,6 +243,7 @@
     facesEl.textContent = '0';
     rateEl.textContent = '–';
     delayEl.textContent = '–';
+    sessionEl.textContent = '–';
     delayEl.parentElement.dataset.level = 'ok';
   };
 
@@ -150,6 +252,8 @@
 
     const leadSeconds = Math.min(snapshot.latestFacesAgeMs / 1000, MAX_LEAD_SECONDS);
     overlay.replaceChildren(...snapshot.latestFaces.map((face) => createFaceBox(face, leadSeconds)));
+
+    trackEvents(snapshot.latestFaces);
 
     // Redraw the list only when something other than a position changes, to avoid flicker.
     const serialized = JSON.stringify(snapshot.latestFaces.map(({ box, velocity, ...face }) => face));
@@ -234,12 +338,20 @@
 
       const body = await response.json();
       sessionId = body.sessionId;
+      resetEvents();
       setRunningUi(true);
       showStream();
       startPolling();
     } catch {
       showError('Could not reach the server.');
     }
+  });
+
+  presetButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      sourceInput.value = button.dataset.source;
+      sourceInput.focus();
+    });
   });
 
   stopBtn.addEventListener('click', async () => {

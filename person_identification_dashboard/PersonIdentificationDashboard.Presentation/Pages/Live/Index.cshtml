@@ -1,7 +1,9 @@
 @page
+@using System.Globalization
 @model PersonIdentificationDashboard.Presentation.Pages.Live.IndexModel
 @{
     ViewData["Title"] = "Live";
+    var threshold = Model.MatchThreshold.ToString("0.00", CultureInfo.InvariantCulture);
 }
 
 <div class="page">
@@ -16,58 +18,89 @@
     <div id="liveError" class="alert alert-danger" role="alert" style="display:none;"></div>
 
     <div class="live-layout">
-        <div class="card">
-            <form id="startForm" class="live-toolbar">
-                <label class="field__label" for="videoSource">Source</label>
-                <input class="input" id="videoSource" name="videoSource" value="0" autocomplete="off" aria-describedby="sourceHint" />
-                <button type="submit" id="startBtn" class="btn btn-primary">Start session</button>
-                <button type="button" id="stopBtn" class="btn btn-danger" style="display:none;">Stop session</button>
-            </form>
-            <p class="field__hint" id="sourceHint">
-                Camera number (0 is the default webcam), RTSP or HTTP stream address, or a video file path on the server.
-            </p>
-
-            <div class="live-stage">
-                <div id="liveFrameEmpty" class="empty-state">
-                    <svg class="empty-state__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h12v10H3zM15 11l6-3v8l-6-3" /></svg>
-                    <div class="empty-state__title">No session running</div>
-                    <p>Start a session to see the live feed here.</p>
+        <div class="card card--console">
+            <form id="startForm" class="console__bar">
+                <div class="console__row">
+                    <div class="console__field">
+                        <label class="field__label" for="videoSource">Video source</label>
+                        <div class="input-group">
+                            <svg class="input-group__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h12v10H3zM15 11l6-3v8l-6-3" /></svg>
+                            <input class="input" id="videoSource" name="videoSource" value="0" autocomplete="off" spellcheck="false" aria-describedby="sourceHint" />
+                        </div>
+                    </div>
+                    <button type="submit" id="startBtn" class="btn btn-primary">Start session</button>
+                    <button type="button" id="stopBtn" class="btn btn-danger" style="display:none;">Stop session</button>
                 </div>
-                <div class="live-view">
-                    <img id="liveFrame" class="live-view__image" alt="Live feed" style="display:none;" />
-                    <div id="liveOverlay" class="live-view__overlay"></div>
+                <div class="console__hint">
+                    <div class="chips" role="group" aria-label="Quick sources">
+                        <button type="button" class="chip" data-source="0">Default webcam</button>
+                        <button type="button" class="chip" data-source="1">Second camera</button>
+                    </div>
+                    <p class="field__hint" id="sourceHint">A camera number, an RTSP or HTTP address, or a video file path on the server.</p>
+                </div>
+            </form>
+
+            <div class="console__stage">
+                <div class="live-stage">
+                    <div id="liveFrameEmpty" class="empty-state">
+                        <svg class="empty-state__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h12v10H3zM15 11l6-3v8l-6-3" /></svg>
+                        <div class="empty-state__title">No session running</div>
+                        <p>Start a session to see the live feed here.</p>
+                    </div>
+                    <div class="live-view">
+                        <img id="liveFrame" class="live-view__image" alt="Live feed" style="display:none;" />
+                        <div id="liveOverlay" class="live-view__overlay"></div>
+                    </div>
                 </div>
             </div>
 
-            <div id="liveStatus" class="telemetry" aria-label="Live figures">
+        </div>
+
+        <div class="live-side">
+            <section id="liveStatus" class="card card--flush telemetry" aria-label="Live figures">
+                <div class="telemetry__item">
+                    <div class="telemetry__label">Session time</div>
+                    <div class="telemetry__value"><span id="liveSession">&ndash;</span></div>
+                </div>
                 <div class="telemetry__item">
                     <div class="telemetry__label">Faces in view</div>
                     <div class="telemetry__value"><span id="liveFaces">0</span></div>
                 </div>
                 <div class="telemetry__item">
-                    <div class="telemetry__label">Frames analyzed</div>
-                    <div class="telemetry__value"><span id="liveFramesProcessed">0</span></div>
-                </div>
-                <div class="telemetry__item">
                     <div class="telemetry__label">Analysis rate</div>
                     <div class="telemetry__value"><span id="liveRate">&ndash;</span><span class="telemetry__unit">frames/s</span></div>
+                    <div class="telemetry__sub"><span id="liveFramesProcessed">0</span> frames analyzed</div>
                 </div>
                 <div class="telemetry__item">
                     <div class="telemetry__label">Result delay</div>
                     <div class="telemetry__value" data-level="ok"><span id="liveDelay">&ndash;</span><span class="telemetry__unit">ms</span></div>
+                    <div class="telemetry__sub">From camera to result</div>
                 </div>
-            </div>
-        </div>
+            </section>
 
-        <div class="card">
-            <div class="card__title">Faces in view</div>
+            <section class="card" aria-labelledby="facesTitle">
+                <h2 class="card__title" id="facesTitle">Faces in view</h2>
 
-            <div id="liveResultEmpty" class="empty-state">
-                <div class="empty-state__title">No face in view</div>
-                <p>Every face in the video appears here, listed from left to right.</p>
-            </div>
+                <div id="liveResultEmpty" class="empty-state empty-state--compact">
+                    <div class="empty-state__title">No face in view</div>
+                    <p>Every face in the video appears here, listed from left to right.</p>
+                </div>
 
-            <div id="liveResultList" class="face-list" aria-live="polite"></div>
+                <div id="liveResultList" class="face-list" aria-live="polite" data-threshold="@Model.MatchThreshold.ToString("0.###", CultureInfo.InvariantCulture)"></div>
+
+                <p class="field__hint face-list__note">The mark on each bar is the match threshold, @threshold.</p>
+            </section>
+
+            <section class="card" aria-labelledby="eventsTitle">
+                <h2 class="card__title" id="eventsTitle">Session activity</h2>
+
+                <div id="liveEventsEmpty" class="empty-state empty-state--compact">
+                    <div class="empty-state__title">Nothing yet</div>
+                    <p>A line appears when a person is recognized or an unknown face shows up.</p>
+                </div>
+
+                <ul id="liveEvents" class="event-list" aria-live="polite"></ul>
+            </section>
         </div>
     </div>
 </div>
