@@ -14,11 +14,15 @@ public sealed class FaceTemplate : Entity
 
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
-    private FaceTemplate(Guid personId, float[] embedding, DateTimeOffset createdAtUtc)
+    /// <summary>A small JPEG of the enrolled face, kept only to show it. Null for faces enrolled before it existed.</summary>
+    public byte[]? Thumbnail { get; private set; }
+
+    private FaceTemplate(Guid personId, float[] embedding, DateTimeOffset createdAtUtc, byte[]? thumbnail)
     {
         PersonId = personId;
         Embedding = embedding;
         CreatedAtUtc = createdAtUtc;
+        Thumbnail = thumbnail;
     }
 
     /// <summary>Required by EF Core materialization.</summary>
@@ -27,8 +31,8 @@ public sealed class FaceTemplate : Entity
         Embedding = [];
     }
 
-    public static FaceTemplate Create(Guid personId, FaceEmbedding embedding, DateTimeOffset nowUtc) =>
-        new(personId, embedding.ToArray(), nowUtc);
+    public static FaceTemplate Create(Guid personId, FaceEmbedding embedding, DateTimeOffset nowUtc, byte[]? thumbnail = null) =>
+        new(personId, embedding.ToArray(), nowUtc, thumbnail is { Length: > 0 } ? thumbnail : null);
 
     public FaceEmbedding ToFaceEmbedding() => FaceEmbedding.Create(Embedding);
 }

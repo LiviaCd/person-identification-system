@@ -3,10 +3,12 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using PersonIdentificationDashboard.Application.Common.Models;
+using PersonIdentificationDashboard.Application.Faces.Commands.EnrollFace;
 using PersonIdentificationDashboard.Application.Persons;
 using PersonIdentificationDashboard.Application.Persons.Commands.DeletePerson;
 using PersonIdentificationDashboard.Application.Persons.Commands.RegisterPerson;
 using PersonIdentificationDashboard.Application.Persons.Queries.ListPersons;
+using FaceNotDetectedException = PersonIdentificationDashboard.Application.Common.Exceptions.FaceNotDetectedException;
 using ValidationException = PersonIdentificationDashboard.Application.Common.Exceptions.ValidationException;
 
 namespace PersonIdentificationDashboard.Presentation.Pages.Persons;
@@ -18,10 +20,17 @@ public sealed class IndexModel(ISender sender) : PageModel
     [BindProperty]
     public RegisterPersonInput NewPerson { get; set; } = new();
 
+    /// <summary>Optional photo sent with the form, so a person is registered and enrolled in one step.</summary>
+    [BindProperty]
+    public IFormFile? Photo { get; set; }
+
     public PagedResult<PersonDto> Result { get; private set; } = new([], 0, 1, PageSize);
 
     [TempData]
     public string? SuccessMessage { get; set; }
+
+    [TempData]
+    public string? ErrorMessage { get; set; }
 
     public async Task OnGetAsync(int page = 1, CancellationToken cancellationToken = default)
     {
@@ -38,9 +47,28 @@ public sealed class IndexModel(ISender sender) : PageModel
 
         try
         {
-            await sender.Send(new RegisterPersonCommand(NewPerson.FullName, NewPerson.ExternalReference), cancellationToken);
-            SuccessMessage = $"\"{NewPerson.FullName}\" was registered.";
-            return RedirectToPage();
+            var personId = await sender.Send(
+                new RegisterPersonCommand(NewPerson.FullName, NewPerson.ExternalReference), cancellationToken);
+
+            if (Photo is not { Length: > 0 })
+            {
+                SuccessMessage = $"\"{NewPerson.FullName}\" was registered. Add a photo to make them recognizable.";
+                return RedirectToPage("/Persons/Details", new { id = personId });
+            }
+
+            // The person exists from here on. If the photo fails, they land on the details page to try another.
+            try
+            {
+                await using var stream = Photo.OpenReadStream();
+                await sender.Send(new EnrollFaceCommand(personId, stream), cancellationToken);
+                SuccessMessage = $"\"{NewPerson.FullName}\" was registered and can now be recognized.";
+            }
+            catch (FaceNotDetectedException)
+            {
+                ErrorMessage = $"\"{NewPerson.FullName}\" was registered, but no face could be detected in that photo. Try a clearer, front-facing shot.";
+            }
+
+            return RedirectToPage("/Persons/Details", new { id = personId });
         }
         catch (ValidationException ex)
         {

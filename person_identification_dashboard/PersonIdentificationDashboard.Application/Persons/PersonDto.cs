@@ -5,4 +5,6 @@ public sealed record PersonDto(
     string FullName,
     string? ExternalReference,
     DateTimeOffset CreatedAtUtc,
-    int EnrolledFaceCount);
+    int EnrolledFaceCount,
+    byte[]? Avatar = null,
+    IReadOnlyList<FaceTemplateDto>? Faces = null);

@@ -17,6 +17,12 @@ public sealed class GetPersonByIdQueryHandler(IPersonRepository personRepository
             person.FullName,
             person.ExternalReference,
             person.CreatedAtUtc,
-            person.FaceTemplates.Count);
+            person.FaceTemplates.Count,
+            person.Avatar,
+            person.FaceTemplates
+                .OrderByDescending(f => f.CreatedAtUtc)
+                // Before each face kept its own picture, the person's avatar was the picture of the newest face.
+                .Select((f, index) => new FaceTemplateDto(f.Id, f.CreatedAtUtc, f.Thumbnail ?? (index == 0 ? person.Avatar : null)))
+                .ToList());
     }
 }

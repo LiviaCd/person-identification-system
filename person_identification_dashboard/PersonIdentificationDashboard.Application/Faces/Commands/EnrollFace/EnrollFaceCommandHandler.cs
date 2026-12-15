@@ -26,7 +26,7 @@ public sealed class EnrollFaceCommandHandler(
         }
 
         var embedding = FaceEmbedding.Create(extraction.Embedding!);
-        var template = person.EnrollFace(embedding, dateTimeProvider.UtcNow);
+        var template = person.EnrollFace(embedding, dateTimeProvider.UtcNow, extraction.Thumbnail);
 
         personRepository.AddFaceTemplate(template);
         await unitOfWork.SaveChangesAsync(cancellationToken);

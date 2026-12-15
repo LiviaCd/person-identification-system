@@ -1,5 +1,4 @@
 @page
-@using PersonIdentificationDashboard.Domain.Cases
 @model PersonIdentificationDashboard.Presentation.Pages.Alerts.IndexModel
 @{
     ViewData["Title"] = "Alerts";
@@ -9,91 +8,24 @@
     <div class="page__header">
         <div>
             <h1 class="page__title">Alerts</h1>
-            <p class="page__subtitle">Possible sightings of people with an active case. Verify each one before acting on it.</p>
+            <p class="page__subtitle">Possible sightings of people with an active case.</p>
         </div>
+        <span class="live-status" title="This page checks for new alerts every few seconds">
+            <span class="live-status__dot" aria-hidden="true"></span>
+            Updated <time id="alertUpdated">now</time>
+        </span>
     </div>
 
-    <div id="alertContent">
-        @if (Model.Alerts.Count == 0)
-        {
-            <div class="card">
-                <div class="empty-state">
-                    <div class="empty-state__title">No alerts</div>
-                    <p>An alert appears when a person with an active case is recognized.</p>
-                </div>
-            </div>
-        }
-        else
-        {
-            <div class="table-wrap">
-                <table class="data">
-                    <thead>
-                        <tr>
-                            <th>Case</th>
-                            <th>Person</th>
-                            <th>Confidence</th>
-                            <th>Source</th>
-                            <th>Last seen</th>
-                            <th>Sightings</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var alert in Model.Alerts)
-                        {
-                            <tr>
-                                <td>
-                                    @if (alert.Type is { } type)
-                                    {
-                                        <span class="badge badge-@(type == CaseType.Wanted ? "danger" : "warning")">@type</span>
-                                        <span class="mono">@alert.ReferenceNumber</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge badge-warning">Possible match</span>
-                                    }
-                                </td>
-                                <td class="cell-primary">
-                                    @if (alert.PersonId is { } personId)
-                                    {
-                                        <a class="link-accent" asp-page="/Persons/Cases" asp-route-id="@personId">@alert.FullName</a>
-                                    }
-                                    else
-                                    {
-                                        @(alert.FullName ?? "Notify the police")
-                                    }
-                                </td>
-                                <td class="mono">@(alert.Confidence?.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) ?? "—")</td>
-                                <td>@alert.Source</td>
-                                <td>@alert.LastSeenAt.ToLocalTime().ToString("MMM d, HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)</td>
-                                <td>@alert.Sightings</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
+    <div class="notice" role="note">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 11v5M12 8h.01" /></svg>
+        <p>Every alert is a possible sighting, not a confirmed one. Verify it before you act on it.</p>
+    </div>
+
+    <div id="alertContent" data-list-url="@Url.Page("/Alerts/Index", "List")">
+        <partial name="_AlertList" model="Model" />
     </div>
 </div>
 
 @section Scripts {
-    <script>
-        (() => {
-            const content = document.getElementById('alertContent');
-
-            const refresh = async () => {
-                try {
-                    const response = await fetch(location.href, { cache: 'no-store' });
-                    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-                    // Missing if the sign-in has expired and the login page came back.
-                    const latest = page.getElementById('alertContent');
-                    if (latest) content.innerHTML = latest.innerHTML;
-                } catch {
-                    // The server may be restarting: try again on the next tick.
-                }
-                setTimeout(refresh, 3000);
-            };
-
-            setTimeout(refresh, 3000);
-        })();
-    </script>
+    <script src="~/js/alerts.js" asp-append-version="true"></script>
 }

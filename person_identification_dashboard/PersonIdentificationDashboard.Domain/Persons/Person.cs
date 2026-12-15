@@ -14,6 +14,9 @@ public sealed class Person : Entity
 
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
+    /// <summary>A small JPEG of the face, kept only to show who this is. Never used for recognition.</summary>
+    public byte[]? Avatar { get; private set; }
+
     public IReadOnlyCollection<FaceTemplate> FaceTemplates => _faceTemplates;
 
     private Person(string fullName, string? externalReference, DateTimeOffset createdAtUtc)
@@ -49,10 +52,17 @@ public sealed class Person : Entity
         FullName = fullName.Trim();
     }
 
-    public FaceTemplate EnrollFace(FaceEmbedding embedding, DateTimeOffset nowUtc)
+    /// <param name="avatar">A small picture of the face. The newest one replaces the previous.</param>
+    public FaceTemplate EnrollFace(FaceEmbedding embedding, DateTimeOffset nowUtc, byte[]? avatar = null)
     {
-        var template = FaceTemplate.Create(Id, embedding, nowUtc);
+        var template = FaceTemplate.Create(Id, embedding, nowUtc, avatar);
         _faceTemplates.Add(template);
+
+        if (avatar is { Length: > 0 })
+        {
+            Avatar = avatar;
+        }
+
         return template;
     }
 }

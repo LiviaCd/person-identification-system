@@ -78,6 +78,10 @@ namespace PersonIdentificationDashboard.Persistence.Migrations
                     b.Property<Guid>("PersonId")
                         .HasColumnType("TEXT");
 
+                    b.Property<byte[]>("Thumbnail")
+                        .HasMaxLength(32000)
+                        .HasColumnType("BLOB");
+
                     b.HasKey("Id");
 
                     b.HasIndex("PersonId");
@@ -117,6 +121,10 @@ namespace PersonIdentificationDashboard.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
+
+                    b.Property<byte[]>("Avatar")
+                        .HasMaxLength(32000)
+                        .HasColumnType("BLOB");
 
                     b.Property<long>("CreatedAtUtc")
                         .HasColumnType("INTEGER");

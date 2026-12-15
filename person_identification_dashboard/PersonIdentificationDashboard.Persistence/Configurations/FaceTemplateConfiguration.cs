@@ -20,6 +20,9 @@ public sealed class FaceTemplateConfiguration : IEntityTypeConfiguration<FaceTem
         builder.Property(f => f.CreatedAtUtc)
             .IsRequired();
 
+        builder.Property(f => f.Thumbnail)
+            .HasMaxLength(32_000);
+
         builder.Property(f => f.Embedding)
             .HasConversion(
                 vector => JsonSerializer.Serialize(vector, JsonOptions),

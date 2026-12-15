@@ -48,6 +48,44 @@ document.querySelectorAll('[data-dropzone]').forEach((zone) => {
   });
 });
 
+// A tile that sends its form as soon as a photo is chosen or dropped on it.
+document.querySelectorAll('[data-autosubmit]').forEach((tile) => {
+  const input = tile.querySelector('input[type="file"]');
+  const label = tile.querySelector('[data-autosubmit-label]');
+  const form = tile.closest('form');
+
+  const send = () => {
+    if (!input?.files?.length || tile.classList.contains('is-busy')) return;
+    tile.classList.add('is-busy');
+    if (label) label.textContent = 'Enrolling…';
+    form.requestSubmit();
+  };
+
+  input?.addEventListener('change', send);
+
+  ['dragenter', 'dragover'].forEach((name) =>
+    tile.addEventListener(name, (e) => {
+      e.preventDefault();
+      tile.classList.add('is-active');
+    })
+  );
+
+  ['dragleave', 'drop'].forEach((name) =>
+    tile.addEventListener(name, (e) => {
+      e.preventDefault();
+      tile.classList.remove('is-active');
+    })
+  );
+
+  tile.addEventListener('drop', (e) => {
+    const files = e.dataTransfer?.files;
+    if (files?.length && input) {
+      input.files = files;
+      send();
+    }
+  });
+});
+
 // Confirm destructive actions (e.g. deleting a person) before the form submits.
 document.querySelectorAll('[data-confirm]').forEach((form) => {
   form.addEventListener('submit', (e) => {

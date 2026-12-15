@@ -103,6 +103,16 @@
     const avatar = createElement('face-item__avatar', initial);
     avatar.setAttribute('aria-hidden', 'true');
 
+    // The enrolled face picture of a recognized person. Without one the initial stays.
+    if (face.isMatch && face.personId) {
+      const picture = document.createElement('img');
+      picture.className = 'face-item__picture';
+      picture.alt = '';
+      picture.addEventListener('error', () => picture.remove());
+      picture.src = `/api/persons/${face.personId}/avatar`;
+      avatar.append(picture);
+    }
+
     const who = createElement('face-item__who');
     who.append(createElement('face-item__name', face.isPending ? 'New face' : label), createElement('face-item__detail', detail));
 

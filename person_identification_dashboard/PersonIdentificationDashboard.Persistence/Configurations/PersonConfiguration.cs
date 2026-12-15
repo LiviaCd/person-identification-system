@@ -22,6 +22,9 @@ public sealed class PersonConfiguration : IEntityTypeConfiguration<Person>
         builder.Property(p => p.CreatedAtUtc)
             .IsRequired();
 
+        builder.Property(p => p.Avatar)
+            .HasMaxLength(32_000);
+
         builder.Navigation(p => p.FaceTemplates)
             .HasField("_faceTemplates")
             .UsePropertyAccessMode(PropertyAccessMode.Field);

@@ -1,7 +1,10 @@
+using System.Security.Cryptography;
 using MediatR;
+using Microsoft.Net.Http.Headers;
 using PersonIdentificationDashboard.Application.Faces.Commands.EnrollFace;
 using PersonIdentificationDashboard.Application.Persons.Commands.DeletePerson;
 using PersonIdentificationDashboard.Application.Persons.Commands.RegisterPerson;
+using PersonIdentificationDashboard.Application.Persons.Queries.GetPersonAvatar;
 using PersonIdentificationDashboard.Application.Persons.Queries.GetPersonById;
 using PersonIdentificationDashboard.Application.Persons.Queries.ListPersons;
 using PersonIdentificationDashboard.Presentation.Auth;
@@ -31,6 +34,21 @@ public static class PersonEndpoints
         {
             var result = await sender.Send(new GetPersonByIdQuery(id), ct);
             return TypedResults.Ok(result);
+        });
+
+        // The face picture shown in lists and on the live page. It changes only when a face is enrolled,
+        // so the browser may keep it for a minute and then ask again with the tag.
+        group.MapGet("/{id:guid}/avatar", async (Guid id, HttpContext http, ISender sender, CancellationToken ct) =>
+        {
+            var avatar = await sender.Send(new GetPersonAvatarQuery(id), ct);
+            if (avatar is null)
+            {
+                return Results.NotFound();
+            }
+
+            http.Response.Headers.CacheControl = "private, max-age=60";
+            var tag = new EntityTagHeaderValue($"\"{Convert.ToHexString(SHA1.HashData(avatar))}\"");
+            return Results.File(avatar, "image/jpeg", entityTag: tag);
         });
 
         group.MapDelete("/{id:guid}", async (Guid id, ISender sender, CancellationToken ct) =>

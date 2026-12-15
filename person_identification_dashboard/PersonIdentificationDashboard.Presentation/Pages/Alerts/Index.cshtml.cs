@@ -1,7 +1,11 @@
+using System.Globalization;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using PersonIdentificationDashboard.Application.Patterns.Behavioral.Observer;
 using PersonIdentificationDashboard.Application.Patterns.Behavioral.Strategy;
+using PersonIdentificationDashboard.Domain.Cases;
+using PersonIdentificationDashboard.Domain.Faces;
 using PersonIdentificationDashboard.Domain.Users;
 
 namespace PersonIdentificationDashboard.Presentation.Pages.Alerts;
@@ -10,7 +14,42 @@ public sealed class IndexModel(AlertStore store, IEnumerable<IAlertViewStrategy>
 {
     public IReadOnlyList<AlertViewDto> Alerts { get; private set; } = [];
 
-    public void OnGet()
+    public int WantedCount => Alerts.Count(a => a.Type == CaseType.Wanted);
+
+    public int MissingCount => Alerts.Count(a => a.Type == CaseType.Missing);
+
+    /// <summary>False for roles that only learn that a possible match happened, so there is nothing to filter by.</summary>
+    public bool HasCaseTypes => Alerts.Any(a => a.Type is not null);
+
+    /// <summary>Confidence at which a face counts as a match; marked on every confidence bar.</summary>
+    public double MatchThreshold => FaceMatcher.DefaultMatchThreshold;
+
+    public void OnGet() => Load();
+
+    /// <summary>Just the list, for the page to refresh itself without reloading.</summary>
+    public PartialViewResult OnGetList()
+    {
+        Load();
+        Response.Headers.CacheControl = "no-store";
+        return Partial("_AlertList", this);
+    }
+
+    /// <summary>Identifies an alert across refreshes, so the page can tell a new one from a known one.</summary>
+    public static string KeyOf(AlertViewDto alert) =>
+        alert.PersonId is { } personId
+            ? $"{alert.ReferenceNumber}|{personId}|{alert.Source}"
+            : $"anonymous|{alert.Source}|{alert.LastSeenAt.ToUnixTimeSeconds()}";
+
+    public static string AgoText(DateTimeOffset at, DateTimeOffset now)
+    {
+        var elapsed = now - at;
+        if (elapsed < TimeSpan.FromMinutes(1)) return "Just now";
+        if (elapsed < TimeSpan.FromHours(1)) return $"{(int)elapsed.TotalMinutes} min ago";
+        if (elapsed < TimeSpan.FromDays(1)) return $"{(int)elapsed.TotalHours} h ago";
+        return at.ToLocalTime().ToString("MMM d", CultureInfo.InvariantCulture);
+    }
+
+    private void Load()
     {
         // A role without a strategy sees nothing.
         var strategy = Enum.TryParse<UserRole>(User.FindFirstValue(ClaimTypes.Role), out var role)

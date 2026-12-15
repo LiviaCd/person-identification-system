@@ -3,6 +3,8 @@ using Microsoft.Extensions.Logging;
 using PersonIdentificationDashboard.Application.Common.Interfaces;
 using PersonIdentificationDashboard.Infrastructure.Patterns.Creational.Singleton;
 using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Formats;
+using SixLabors.ImageSharp.Formats.Jpeg;
 using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
 using System.Diagnostics;
@@ -26,6 +28,10 @@ public sealed class FaceAiSharpFaceRecognitionService : IFaceRecognitionService
 
     /// <summary>Width of the frame copy used for live detection (320x240 for a 640x480 frame).</summary>
     private const int DetectionWidth = 320;
+
+    /// <summary>Side of the square face picture kept for display, and the room left around the face.</summary>
+    private const int ThumbnailSize = 96;
+    private const float ThumbnailMargin = 0.35f;
 
     private readonly IFaceDetectorWithLandmarks _detector;
     private readonly IFaceEmbeddingsGenerator _embeddingsGenerator;
@@ -109,9 +115,42 @@ public sealed class FaceAiSharpFaceRecognitionService : IFaceRecognitionService
             return FaceExtractionResult.NotDetected;
         }
 
+        // Aligning rewrites the image, so the picture of the face is cut out first.
+        var thumbnail = CreateThumbnail(image, subject.Box);
+
         _embeddingsGenerator.AlignFaceUsingLandmarks(image, subject.Landmarks);
         var embedding = _embeddingsGenerator.GenerateEmbedding(image);
 
-        return FaceExtractionResult.Detected(embedding);
+        return FaceExtractionResult.Detected(embedding, thumbnail);
+    }
+
+    /// <summary>A small square JPEG of the face with some room around it. Null if it cannot be made.</summary>
+    private static byte[]? CreateThumbnail(Image<Rgb24> image, RectangleF box)
+    {
+        try
+        {
+            var side = Math.Max(box.Width, box.Height) * (1 + 2 * ThumbnailMargin);
+            side = Math.Min(side, Math.Min(image.Width, image.Height));
+
+            var centreX = box.X + box.Width / 2;
+            var centreY = box.Y + box.Height / 2;
+            var left = Math.Clamp(centreX - side / 2, 0, image.Width - side);
+            var top = Math.Clamp(centreY - side / 2, 0, image.Height - side);
+
+            var area = new Rectangle((int)left, (int)top, Math.Max(1, (int)side), Math.Max(1, (int)side));
+
+            using var crop = image.Clone(x => x
+                .Crop(area)
+                .Resize(ThumbnailSize, ThumbnailSize, KnownResamplers.Lanczos3));
+
+            using var output = new MemoryStream();
+            crop.SaveAsJpeg(output, new JpegEncoder { Quality = 82 });
+            return output.ToArray();
+        }
+        catch (Exception ex) when (ex is ImageProcessingException or ArgumentException or InvalidOperationException)
+        {
+            // The picture is only for display: enrolling the face must not fail because of it.
+            return null;
+        }
     }
 }
