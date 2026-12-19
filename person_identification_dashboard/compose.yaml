@@ -1,4 +1,43 @@
+# Needs RABBITMQ_PASSWORD and ALERTS_API_KEY, for example in a .env file next to this one.
 services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: pid
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}"
+    # The node name is part of the data folder: a fixed one keeps the queues across container rebuilds.
+    hostname: rabbitmq
+    ports:
+      # This machine only, for running the services from the IDE. 15672 is the web console.
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  alerts:
+    build:
+      context: .
+      dockerfile: PersonIdentificationDashboard.Alerts/Dockerfile
+    image: person-identification-alerts
+    ports:
+      - "127.0.0.1:8081:8080"
+    environment:
+      ConnectionStrings__Default: "Data Source=/app/data/alerts.db"
+      RabbitMq__Host: rabbitmq
+      RabbitMq__UserName: pid
+      RabbitMq__Password: "${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}"
+      Alerts__ApiKey: "${ALERTS_API_KEY:?Set ALERTS_API_KEY}"
+    volumes:
+      - alerts-data:/app/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
   dashboard:
     build:
       context: .
@@ -11,8 +50,18 @@ services:
       ConnectionStrings__Default: "Data Source=/app/data/person_identification.db"
       # Creates the first administrator when there are no accounts. Set ADMIN_PASSWORD outside git.
       Auth__AdminPassword: "${ADMIN_PASSWORD:-}"
+      RabbitMq__Host: rabbitmq
+      RabbitMq__UserName: pid
+      RabbitMq__Password: "${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}"
+      Alerts__Url: "http://alerts:8080"
+      Alerts__ApiKey: "${ALERTS_API_KEY:?Set ALERTS_API_KEY}"
     volumes:
       - dashboard-data:/app/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
 
 volumes:
   dashboard-data:
+  alerts-data:
+  rabbitmq-data:

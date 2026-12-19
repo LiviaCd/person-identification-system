@@ -11,4 +11,5 @@ public sealed record IdentifyTrackCommand(
     RawImageFrame Frame,
     FaceTracker.IdentificationRequest Request,
     FaceTracker Tracker,
-    AttemptLogThrottle Throttle) : IRequest;
+    AttemptLogThrottle Throttle,
+    string? Camera = null) : IRequest;

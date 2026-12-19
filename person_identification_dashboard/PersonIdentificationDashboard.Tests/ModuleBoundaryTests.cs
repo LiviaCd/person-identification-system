@@ -1,4 +1,4 @@
-using PersonIdentificationDashboard.Application.Patterns.Behavioral.Observer;
+using PersonIdentificationDashboard.Alerts;
 using PersonIdentificationDashboard.Application.Recognition;
 using PersonIdentificationDashboard.Domain.Faces;
 using PersonIdentificationDashboard.Infrastructure.Patterns.Creational.Singleton;
@@ -23,14 +23,15 @@ public sealed class ModuleBoundaryTests
     [Theory]
     [InlineData(typeof(IFaceTemplateRepository), Root + "Application.Recognition")]
     [InlineData(typeof(IFaceEmbedder), Root + "Application.Recognition")]
-    [InlineData(typeof(AlertStore), Root + "Application.Patterns.Behavioral.Observer")]
     public void ModuleInternalsAreUsedOnlyInsideTheModule(Type internalType, string module) =>
-        Assert.Empty(Types.Where(t => t.Namespace != module && Dependencies(t).Contains(internalType)));
+        Assert.DoesNotContain(Types, t => t.Namespace != module && Dependencies(t).Contains(internalType));
 
     [Fact]
-    public void AlertsDoesNotReadDashboardData() =>
-        Assert.Empty(Types
-            .Where(t => t.Namespace == Root + "Application.Patterns.Behavioral.Observer")
-            .SelectMany(Dependencies)
-            .Where(d => d.Namespace?.StartsWith(Root + "Domain") == true));
+    public void TheAlertsServiceSharesOnlyContractsAndDomainTypes() =>
+        Assert.Equal(
+            [Root + "Contracts", Root + "Domain"],
+            typeof(AlertRepository).Assembly.GetReferencedAssemblies()
+                .Select(a => a.Name!)
+                .Where(name => name.StartsWith(Root))
+                .Order());
 }

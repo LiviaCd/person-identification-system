@@ -11,6 +11,6 @@ public sealed class FullAccessAlertView : IAlertViewStrategy
     public IReadOnlyList<AlertViewDto> Apply(IReadOnlyList<CaseAlert> alerts) =>
         alerts
             .Select(a => new AlertViewDto(
-                a.Type, a.ReferenceNumber, a.PersonId, a.FullName, a.Confidence, a.Source, a.LastSeenAt, a.Sightings))
+                a.Type, a.ReferenceNumber, a.PersonId, a.FullName, a.Confidence, a.Source, a.LastSeenAt, a.Sightings, a.Camera))
             .ToList();
 }

@@ -57,6 +57,7 @@ public sealed class IdentificationWorkflow(
         FaceTracker tracker,
         FaceTracker.IdentificationRequest request,
         AttemptLogThrottle throttle,
+        string? camera,
         CancellationToken cancellationToken)
     {
         var person = match.PersonId is { } id
@@ -87,7 +88,7 @@ public sealed class IdentificationWorkflow(
             if (match.PersonId is { } seenId && person is not null)
             {
                 await events.NotifyAsync(
-                    new PersonIdentified(seenId, person.FullName, match.Confidence, now, "Live video"),
+                    new PersonIdentified(seenId, person.FullName, match.Confidence, now, "Live video", camera),
                     cancellationToken);
             }
         }

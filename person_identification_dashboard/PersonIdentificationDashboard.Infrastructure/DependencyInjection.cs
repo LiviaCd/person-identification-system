@@ -1,4 +1,7 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using PersonIdentificationDashboard.Contracts.Alerts;
+using PersonIdentificationDashboard.Infrastructure.Messaging;
 using PersonIdentificationDashboard.Application.Common.Interfaces;
 using PersonIdentificationDashboard.Application.LiveIdentification;
 using PersonIdentificationDashboard.Application.Recognition;
@@ -13,7 +16,7 @@ namespace PersonIdentificationDashboard.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services)
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton(_ => FaceModels.Instance);
         services.AddSingleton<FaceAiSharpFaceRecognitionService>();
@@ -23,6 +26,13 @@ public static class DependencyInjection
 
         services.AddSingleton<IVideoFrameSourceFactory, OpenCvVideoFrameSourceFactory>();
         services.AddSingleton<ILiveIdentificationSessionManager, LiveIdentificationSessionManager>();
+
+        services.Configure<RabbitMqOptions>(configuration.GetSection("RabbitMq"));
+        services.Configure<AlertsApiOptions>(configuration.GetSection("Alerts"));
+        services.AddSingleton<AlertOutbox>();
+        services.AddSingleton<IAlertOutbox>(provider => provider.GetRequiredService<AlertOutbox>());
+        services.AddHostedService<RabbitMqAlertPublisher>();
+        services.AddHttpClient<IAlertFeed, HttpAlertFeed>(client => client.Timeout = TimeSpan.FromSeconds(5));
 
         return services;
     }

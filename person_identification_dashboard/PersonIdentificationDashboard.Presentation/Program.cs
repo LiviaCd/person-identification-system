@@ -29,7 +29,7 @@ builder.Logging.AddProvider(logStore);
 builder.Services.AddSingleton(logStore);
 
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure();
+builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddPersistence(builder.Configuration);
 
 builder.Services.AddProblemDetails();

@@ -52,26 +52,31 @@ public sealed class IdentificationObserverTests
         Assert.Equal(1, second.Calls);
     }
 
-    [Fact]
-    public async Task RepeatedSightingsMakeOneAlert()
+    private sealed class Outbox : IAlertOutbox
     {
-        var alerts = new AlertStore();
-        var observer = new CaseAlertObserver(new ActiveCaseProvider(new Cases(Wanted())), alerts);
+        public List<AlertSighting> Sightings { get; } = [];
 
-        await observer.OnPersonIdentifiedAsync(Seen(Now), CancellationToken.None);
-        await observer.OnPersonIdentifiedAsync(Seen(Now.AddSeconds(5)), CancellationToken.None);
+        public void Add(AlertSighting sighting) => Sightings.Add(sighting);
 
-        Assert.Equal(2, Assert.Single(alerts.Latest()).Sightings);
+        public void Add(PersonDeleted deleted) => throw new NotSupportedException();
+    }
+
+    private static async Task<Outbox> Publish(params CaseFile[] cases)
+    {
+        var outbox = new Outbox();
+        var observer = new AlertPublishingObserver(new ActiveCaseProvider(new Cases(cases)), outbox);
+        await observer.OnPersonIdentifiedAsync(Seen(Now.AddDays(2)), CancellationToken.None);
+        return outbox;
     }
 
     [Fact]
-    public async Task ExpiredCaseRaisesNoAlert()
+    public async Task APersonWithAnActiveCaseIsSentToAlerts() =>
+        Assert.Single(Assert.Single((await Publish(Wanted())).Sightings).Cases);
+
+    [Fact]
+    public async Task APersonWithoutAnActiveCaseIsNotSentAnywhere()
     {
-        var alerts = new AlertStore();
-        var observer = new CaseAlertObserver(new ActiveCaseProvider(new Cases(Wanted(Now.AddDays(1)))), alerts);
-
-        await observer.OnPersonIdentifiedAsync(Seen(Now.AddDays(2)), CancellationToken.None);
-
-        Assert.Empty(alerts.Latest());
+        Assert.Empty((await Publish()).Sightings);
+        Assert.Empty((await Publish(Wanted(Now.AddDays(1)))).Sightings);
     }
 }

@@ -40,7 +40,7 @@ public sealed class LiveIdentificationSessionManager(
         var frameSource = frameSourceFactory.Open(videoSource);
 
         var sessionId = Guid.NewGuid();
-        var session = new Session(frameSource, new CancellationTokenSource(), DateTimeOffset.UtcNow, new FaceTracker(logger));
+        var session = new Session(frameSource, new CancellationTokenSource(), DateTimeOffset.UtcNow, new FaceTracker(logger), CameraLabel.From(videoSource));
         _sessions[sessionId] = session;
 
         session.LoopTask = Task.Run(() => RunSessionAsync(sessionId, session));
@@ -162,7 +162,7 @@ public sealed class LiveIdentificationSessionManager(
                         DateTimeOffset.UtcNow, face => FaceQuality.IsGoodEnough(frame, face));
                     if (request is not null)
                     {
-                        var command = new IdentifyTrackCommand(frame, request, session.Tracker, session.HistoryThrottle);
+                        var command = new IdentifyTrackCommand(frame, request, session.Tracker, session.HistoryThrottle, session.Camera);
                         identification = Task.Run(() => SendAsync(command, cancellationToken), cancellationToken);
                     }
                 }
@@ -255,7 +255,7 @@ public sealed class LiveIdentificationSessionManager(
 
     private sealed record CapturedFrame(RawImageFrame Raw, DateTimeOffset CapturedAtUtc);
 
-    private sealed class Session(IVideoFrameSource frameSource, CancellationTokenSource cts, DateTimeOffset startedAtUtc, FaceTracker tracker)
+    private sealed class Session(IVideoFrameSource frameSource, CancellationTokenSource cts, DateTimeOffset startedAtUtc, FaceTracker tracker, string camera)
     {
         private volatile TaskCompletionSource<byte[]?> _nextFrame = NewFrameSignal();
 
@@ -281,6 +281,8 @@ public sealed class LiveIdentificationSessionManager(
         public IReadOnlyList<TrackedFaceDto> LatestFaces { get; set; } = [];
 
         public FaceTracker Tracker { get; } = tracker;
+
+        public string Camera { get; } = camera;
 
         public AttemptLogThrottle HistoryThrottle { get; } = new(HistoryInterval);
 

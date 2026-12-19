@@ -10,6 +10,6 @@ public sealed class AnonymousAlertView : IAlertViewStrategy
 
     public IReadOnlyList<AlertViewDto> Apply(IReadOnlyList<CaseAlert> alerts) =>
         alerts
-            .Select(a => new AlertViewDto(null, null, null, null, null, a.Source, a.LastSeenAt, a.Sightings))
+            .Select(a => new AlertViewDto(null, null, null, null, null, a.Source, a.LastSeenAt, a.Sightings, a.Camera))
             .ToList();
 }

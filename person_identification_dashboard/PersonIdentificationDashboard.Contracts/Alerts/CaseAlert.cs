@@ -13,4 +13,5 @@ public sealed record CaseAlert(
     string Source,
     DateTimeOffset FirstSeenAt,
     DateTimeOffset LastSeenAt,
-    int Sightings);
+    int Sightings,
+    string? Camera = null);

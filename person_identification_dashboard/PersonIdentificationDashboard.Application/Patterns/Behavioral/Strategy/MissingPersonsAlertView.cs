@@ -13,6 +13,6 @@ public sealed class MissingPersonsAlertView : IAlertViewStrategy
         alerts
             .Where(a => a.Type == CaseType.Missing)
             .Select(a => new AlertViewDto(
-                a.Type, a.ReferenceNumber, null, a.FullName, a.Confidence, a.Source, a.LastSeenAt, a.Sightings))
+                a.Type, a.ReferenceNumber, null, a.FullName, a.Confidence, a.Source, a.LastSeenAt, a.Sightings, a.Camera))
             .ToList();
 }

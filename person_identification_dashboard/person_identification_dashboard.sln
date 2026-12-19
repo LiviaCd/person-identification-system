@@ -17,6 +17,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PersonIdentificationDashboa
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PersonIdentificationDashboard.Contracts", "PersonIdentificationDashboard.Contracts\PersonIdentificationDashboard.Contracts.csproj", "{AD12F601-B898-480E-8ED6-7FAF13ADFF61}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PersonIdentificationDashboard.Alerts", "PersonIdentificationDashboard.Alerts\PersonIdentificationDashboard.Alerts.csproj", "{8C717953-21B6-41AD-8F7F-CF66CB2F27FA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -111,6 +113,18 @@ Global
 		{AD12F601-B898-480E-8ED6-7FAF13ADFF61}.Release|x64.Build.0 = Release|Any CPU
 		{AD12F601-B898-480E-8ED6-7FAF13ADFF61}.Release|x86.ActiveCfg = Release|Any CPU
 		{AD12F601-B898-480E-8ED6-7FAF13ADFF61}.Release|x86.Build.0 = Release|Any CPU
+		{8C717953-21B6-41AD-8F7F-CF66CB2F27FA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8C717953-21B6-41AD-8F7F-CF66CB2F27FA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8C717953-21B6-41AD-8F7F-CF66CB2F27FA}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{8C717953-21B6-41AD-8F7F-CF66CB2F27FA}.Debug|x64.Build.0 = Debug|Any CPU
+		{8C717953-21B6-41AD-8F7F-CF66CB2F27FA}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{8C717953-21B6-41AD-8F7F-CF66CB2F27FA}.Debug|x86.Build.0 = Debug|Any CPU
+		{8C717953-21B6-41AD-8F7F-CF66CB2F27FA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8C717953-21B6-41AD-8F7F-CF66CB2F27FA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8C717953-21B6-41AD-8F7F-CF66CB2F27FA}.Release|x64.ActiveCfg = Release|Any CPU
+		{8C717953-21B6-41AD-8F7F-CF66CB2F27FA}.Release|x64.Build.0 = Release|Any CPU
+		{8C717953-21B6-41AD-8F7F-CF66CB2F27FA}.Release|x86.ActiveCfg = Release|Any CPU
+		{8C717953-21B6-41AD-8F7F-CF66CB2F27FA}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

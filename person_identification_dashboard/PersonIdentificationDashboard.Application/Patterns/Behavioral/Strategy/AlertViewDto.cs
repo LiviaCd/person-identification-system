@@ -11,4 +11,5 @@ public sealed record AlertViewDto(
     double? Confidence,
     string Source,
     DateTimeOffset LastSeenAt,
-    int Sightings);
+    int Sightings,
+    string? Camera = null);

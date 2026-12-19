@@ -7,7 +7,16 @@
     string Percent(double value) => (Math.Clamp(value, 0, 1) * 100).ToString("0.#", inv) + "%";
 }
 
-@if (Model.Alerts.Count == 0)
+@if (Model.IsUnavailable)
+{
+    <div class="card" role="alert">
+        <div class="empty-state">
+            <div class="empty-state__title">Alerts are unavailable</div>
+            <p>The alert service is not answering, so there may be sightings that are not shown here.</p>
+        </div>
+    </div>
+}
+else if (Model.Alerts.Count == 0)
 {
     <div class="card">
         <div class="empty-state">
@@ -72,7 +81,7 @@ else
                         <div class="sighting__name sighting__name--muted">Person not shown</div>
                     }
                     <div class="sighting__meta">
-                        @alert.Source &middot; @alert.Sightings @(alert.Sightings == 1 ? "sighting" : "sightings")
+                        @alert.Source @if (alert.Camera is not null) {<text>&middot; @alert.Camera</text>} &middot; @alert.Sightings @(alert.Sightings == 1 ? "sighting" : "sightings")
                         @if (withheld)
                         {
                             <text> &middot; Details are not available for your role</text>

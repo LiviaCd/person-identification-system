@@ -14,6 +14,9 @@ public sealed class IndexModel(IAlertFeed feed, IEnumerable<IAlertViewStrategy> 
 {
     public IReadOnlyList<AlertViewDto> Alerts { get; private set; } = [];
 
+    /// <summary>True when the service cannot be asked, which must not look like "no alerts".</summary>
+    public bool IsUnavailable { get; private set; }
+
     public int WantedCount => Alerts.Count(a => a.Type == CaseType.Wanted);
 
     public int MissingCount => Alerts.Count(a => a.Type == CaseType.Missing);
@@ -37,8 +40,8 @@ public sealed class IndexModel(IAlertFeed feed, IEnumerable<IAlertViewStrategy> 
     /// <summary>Identifies an alert across refreshes, so the page can tell a new one from a known one.</summary>
     public static string KeyOf(AlertViewDto alert) =>
         alert.PersonId is { } personId
-            ? $"{alert.ReferenceNumber}|{personId}|{alert.Source}"
-            : $"anonymous|{alert.Source}|{alert.LastSeenAt.ToUnixTimeSeconds()}";
+            ? $"{alert.ReferenceNumber}|{personId}|{alert.Source}|{alert.Camera}"
+            : $"anonymous|{alert.Source}|{alert.Camera}|{alert.LastSeenAt.ToUnixTimeSeconds()}";
 
     public static string AgoText(DateTimeOffset at, DateTimeOffset now)
     {
@@ -56,6 +59,13 @@ public sealed class IndexModel(IAlertFeed feed, IEnumerable<IAlertViewStrategy> 
             ? strategies.FirstOrDefault(s => s.Handles(role))
             : null;
 
-        Alerts = strategy?.Apply(await feed.LatestAsync(HttpContext.RequestAborted)) ?? [];
+        try
+        {
+            Alerts = strategy?.Apply(await feed.LatestAsync(HttpContext.RequestAborted)) ?? [];
+        }
+        catch (AlertsUnavailableException)
+        {
+            IsUnavailable = true;
+        }
     }
 }

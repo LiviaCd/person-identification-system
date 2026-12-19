@@ -33,9 +33,7 @@ public static class DependencyInjection
         services.AddScoped<IRecognitionService, RecognitionService>();
         services.AddScoped<IActiveCaseProvider, ActiveCaseProvider>();
 
-        services.AddSingleton<AlertStore>();
-        services.AddSingleton<IAlertFeed>(provider => provider.GetRequiredService<AlertStore>());
-        services.AddScoped<IIdentificationObserver, CaseAlertObserver>();
+        services.AddScoped<IIdentificationObserver, AlertPublishingObserver>();
         services.AddScoped<IIdentificationObserver, IdentificationLogObserver>();
         services.AddScoped<IdentificationSubject>();
         services.AddScoped<IIdentificationEventPublisher>(provider => provider.GetRequiredService<IdentificationSubject>());

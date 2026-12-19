@@ -10,6 +10,6 @@ public sealed class IdentifyTrackCommandHandler(
     public async Task Handle(IdentifyTrackCommand request, CancellationToken cancellationToken)
     {
         var match = await recognition.IdentifyAsync(request.Frame, request.Request.Face, cancellationToken);
-        await workflow.IdentifyTrackAsync(match, request.Tracker, request.Request, request.Throttle, cancellationToken);
+        await workflow.IdentifyTrackAsync(match, request.Tracker, request.Request, request.Throttle, request.Camera, cancellationToken);
     }
 }
