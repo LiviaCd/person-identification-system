@@ -1,4 +1,4 @@
-using PersonIdentificationDashboard.Infrastructure.Recognition;
+using PersonIdentificationDashboard.Vision.Clients;
 using Xunit;
 
 namespace PersonIdentificationDashboard.Tests;

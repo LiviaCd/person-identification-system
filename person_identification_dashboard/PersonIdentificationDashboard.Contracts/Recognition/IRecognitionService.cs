@@ -1,13 +1,8 @@
-using PersonIdentificationDashboard.Contracts.Imaging;
-
 namespace PersonIdentificationDashboard.Contracts.Recognition;
 
 /// <summary>Owns the face templates. Everything else asks it who a face is.</summary>
 public interface IRecognitionService
 {
-    /// <summary>Identifies a face that Vision located in <paramref name="frame"/>.</summary>
-    Task<FaceMatch> IdentifyAsync(RawImageFrame frame, DetectedFace face, CancellationToken cancellationToken);
-
     /// <summary>Identifies the main face of a photo. Null if the photo has no face.</summary>
     Task<FaceMatch?> IdentifyPhotoAsync(Stream photo, CancellationToken cancellationToken);
 

@@ -34,9 +34,9 @@ public sealed class IdentificationAttempt : Entity
     {
     }
 
-    public static IdentificationAttempt Matched(Guid personId, double confidence, DateTimeOffset nowUtc) =>
-        new(personId, confidence, IdentificationOutcome.Matched, nowUtc);
+    public static IdentificationAttempt Matched(Guid personId, double confidence, DateTimeOffset nowUtc, Guid? id = null) =>
+        new(personId, confidence, IdentificationOutcome.Matched, nowUtc) { Id = id ?? Guid.NewGuid() };
 
-    public static IdentificationAttempt NoMatch(double? bestConfidence, DateTimeOffset nowUtc) =>
-        new(null, bestConfidence, IdentificationOutcome.NoMatch, nowUtc);
+    public static IdentificationAttempt NoMatch(double? bestConfidence, DateTimeOffset nowUtc, Guid? id = null) =>
+        new(null, bestConfidence, IdentificationOutcome.NoMatch, nowUtc) { Id = id ?? Guid.NewGuid() };
 }

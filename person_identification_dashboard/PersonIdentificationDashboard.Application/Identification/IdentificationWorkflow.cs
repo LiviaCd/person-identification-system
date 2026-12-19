@@ -1,6 +1,7 @@
 using PersonIdentificationDashboard.Application.Common.Interfaces;
 using PersonIdentificationDashboard.Contracts.Alerts;
 using PersonIdentificationDashboard.Contracts.Recognition;
+using PersonIdentificationDashboard.Contracts.Vision;
 using PersonIdentificationDashboard.Domain.Common;
 using PersonIdentificationDashboard.Domain.Identification;
 using PersonIdentificationDashboard.Domain.Persons;
@@ -56,53 +57,31 @@ public sealed class IdentificationWorkflow(
         return new IdentificationResultDto(match.PersonId is not null, match.PersonId, matchedPersonName, match.Confidence);
     }
 
-    /// <summary>
-    /// Identifies one tracked face of a video session and records it in the history if due.
-    /// </summary>
-    public async Task IdentifyTrackAsync(
-        FaceMatch match,
-        FaceTracker tracker,
-        FaceTracker.IdentificationRequest request,
-        AttemptLogThrottle throttle,
-        string? camera,
-        CancellationToken cancellationToken)
+    /// <summary>Adds a camera sighting to the history. Safe to repeat with the same message.</summary>
+    public async Task RecordSightingAsync(SightingRecorded sighting, CancellationToken cancellationToken)
     {
-        var person = match.PersonId is { } id
-            ? await personRepository.GetByIdAsync(id, cancellationToken)
-            : null;
-        if (person is null)
-        {
-            match = match with { PersonId = null };
-        }
-
-        var now = dateTimeProvider.UtcNow;
-        if (!tracker.Assign(request, match.PersonId, person?.FullName, match.Confidence, now))
+        if (await identificationAttemptRepository.ExistsAsync(sighting.Id, cancellationToken))
         {
             return;
         }
 
-        // Record what the track now says, unless this result is still waiting for confirmation.
-        var track = request.Track;
-        if (track.PersonId != match.PersonId)
+        if (sighting.PersonId is not { } personId)
         {
-            return;
+            identificationAttemptRepository.Add(IdentificationAttempt.NoMatch(sighting.Confidence, sighting.At, sighting.Id));
+        }
+        else if (await personRepository.GetByIdAsync(personId, cancellationToken) is { } person)
+        {
+            identificationAttemptRepository.Add(
+                IdentificationAttempt.Matched(personId, sighting.Confidence, sighting.At, sighting.Id));
+            await events.NotifyAsync(
+                new PersonIdentified(personId, person.FullName, sighting.Confidence, sighting.At, "Live video", sighting.Camera),
+                cancellationToken);
+        }
+        else
+        {
+            return; // deleted since the camera saw them
         }
 
-        if (throttle.ShouldLog(match.PersonId, now))
-        {
-            identificationAttemptRepository.Add(match.PersonId is { } matchedId
-                ? IdentificationAttempt.Matched(matchedId, match.Confidence, now)
-                : IdentificationAttempt.NoMatch(match.Confidence, now));
-
-            // Inside the history limit, so observers are not called on every re-check.
-            if (match.PersonId is { } seenId && person is not null)
-            {
-                await events.NotifyAsync(
-                    new PersonIdentified(seenId, person.FullName, match.Confidence, now, "Live video", camera),
-                    cancellationToken);
-            }
-
-            await unitOfWork.SaveChangesAsync(cancellationToken);
-        }
+        await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

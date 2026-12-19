@@ -1,6 +1,6 @@
+using PersonIdentificationDashboard.Vision.Sessions;
 using OpenCvSharp;
-using PersonIdentificationDashboard.Infrastructure.Patterns.Creational.FactoryMethod;
-using PersonIdentificationDashboard.Infrastructure.Video;
+using PersonIdentificationDashboard.Vision.Patterns.Creational.FactoryMethod;
 using Xunit;
 
 namespace PersonIdentificationDashboard.Tests;

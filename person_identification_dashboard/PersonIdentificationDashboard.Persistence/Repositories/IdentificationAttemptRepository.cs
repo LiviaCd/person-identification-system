@@ -17,6 +17,9 @@ public sealed class IdentificationAttemptRepository(AppDbContext dbContext) : II
             .Take(take)
             .ToListAsync(cancellationToken);
 
+    public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken) =>
+        dbContext.IdentificationAttempts.AnyAsync(a => a.Id == id, cancellationToken);
+
     public Task<int> CountAsync(CancellationToken cancellationToken) =>
         dbContext.IdentificationAttempts.CountAsync(cancellationToken);
 

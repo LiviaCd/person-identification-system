@@ -9,10 +9,6 @@ namespace PersonIdentificationDashboard.Infrastructure.Recognition;
 /// <summary>The Recognition service, seen from the Dashboard.</summary>
 public sealed class HttpRecognitionService(HttpClient http, IOptions<RecognitionApiOptions> options) : IRecognitionService
 {
-    public Task<FaceMatch> IdentifyAsync(RawImageFrame frame, DetectedFace face, CancellationToken cancellationToken) =>
-        SendAsync<FaceMatch>(HttpMethod.Post, RecognitionApi.IdentifyFrame,
-            JsonContent.Create(FaceCrop.Around(frame, face)), cancellationToken)!;
-
     public async Task<FaceMatch?> IdentifyPhotoAsync(Stream photo, CancellationToken cancellationToken) =>
         await SendAsync<FaceMatch>(HttpMethod.Post, RecognitionApi.IdentifyPhoto, await CopyAsync(photo, cancellationToken), cancellationToken);
 

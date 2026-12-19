@@ -76,5 +76,6 @@ app.MapRazorPages()
 app.MapPersonEndpoints();
 app.MapIdentificationEndpoints();
 app.MapLiveEndpoints();
+app.MapInternalEndpoints();
 
 app.Run();

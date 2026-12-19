@@ -2,6 +2,7 @@ using PersonIdentificationDashboard.Alerts;
 using PersonIdentificationDashboard.Application.Identification;
 using PersonIdentificationDashboard.Infrastructure.Recognition;
 using PersonIdentificationDashboard.Recognition;
+using PersonIdentificationDashboard.Vision.Sessions;
 using Xunit;
 
 namespace PersonIdentificationDashboard.Tests;
@@ -24,6 +25,12 @@ public sealed class ModuleBoundaryTests
             [Root + "Contracts", Root + "Domain", Root + "Inference"],
             ReferencesOf(typeof(RecognitionService)));
 
+    [Fact]
+    public void TheVisionServiceDependsOnNothingOfTheDashboard() =>
+        Assert.Equal(
+            [Root + "Contracts", Root + "Inference"],
+            ReferencesOf(typeof(TrackIdentifier)));
+
     [Theory]
     [InlineData(typeof(IdentificationWorkflow))]
     [InlineData(typeof(HttpRecognitionService))]
@@ -31,5 +38,6 @@ public sealed class ModuleBoundaryTests
     {
         Assert.DoesNotContain(Root + "Recognition", ReferencesOf(dashboardType));
         Assert.DoesNotContain(Root + "Alerts", ReferencesOf(dashboardType));
+        Assert.DoesNotContain(Root + "Vision", ReferencesOf(dashboardType));
     }
 }
