@@ -1,18 +1,15 @@
-using PersonIdentificationDashboard.Domain.Cases;
+using PersonIdentificationDashboard.Contracts.Alerts;
 
 namespace PersonIdentificationDashboard.Application.Patterns.Behavioral.Observer;
 
-/// <summary>Raises an alert for each case of the recognized person that has not expired.</summary>
-public sealed class CaseAlertObserver(ICaseFileRepository cases, AlertStore alerts) : IIdentificationObserver
+/// <summary>Raises an alert for each active case of the recognized person.</summary>
+public sealed class CaseAlertObserver(IActiveCaseProvider cases, AlertStore alerts) : IIdentificationObserver
 {
     public async Task OnPersonIdentifiedAsync(PersonIdentified identified, CancellationToken cancellationToken)
     {
-        foreach (var caseFile in await cases.GetByPersonAsync(identified.PersonId, cancellationToken))
+        foreach (var activeCase in await cases.GetActiveAsync(identified.PersonId, identified.At, cancellationToken))
         {
-            if (caseFile.ValidUntilUtc is null || caseFile.ValidUntilUtc > identified.At)
-            {
-                alerts.Report(caseFile, identified);
-            }
+            alerts.Report(activeCase, identified);
         }
     }
 }

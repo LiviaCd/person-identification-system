@@ -1,15 +1,17 @@
 using MediatR;
-using PersonIdentificationDashboard.Application.Common.Interfaces;
+using PersonIdentificationDashboard.Application.Common.Exceptions;
+using PersonIdentificationDashboard.Contracts.Recognition;
 
 namespace PersonIdentificationDashboard.Application.Identification.Commands.IdentifyPerson;
 
 public sealed class IdentifyPersonCommandHandler(
-    IFaceRecognitionService faceRecognitionService,
+    IRecognitionService recognition,
     IdentificationWorkflow workflow) : IRequestHandler<IdentifyPersonCommand, IdentificationResultDto>
 {
     public async Task<IdentificationResultDto> Handle(IdentifyPersonCommand request, CancellationToken cancellationToken)
     {
-        var extraction = await faceRecognitionService.ExtractEmbeddingAsync(request.ImageStream, cancellationToken);
-        return await workflow.MatchAndLogAsync(extraction, cancellationToken);
+        var match = await recognition.IdentifyPhotoAsync(request.ImageStream, cancellationToken)
+            ?? throw new FaceNotDetectedException();
+        return await workflow.MatchAndLogAsync(match, cancellationToken);
     }
 }

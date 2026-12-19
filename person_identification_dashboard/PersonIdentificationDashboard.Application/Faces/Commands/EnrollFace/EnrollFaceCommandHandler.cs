@@ -1,36 +1,28 @@
 using MediatR;
 using PersonIdentificationDashboard.Application.Common.Exceptions;
-using PersonIdentificationDashboard.Application.Common.Interfaces;
+using PersonIdentificationDashboard.Contracts.Recognition;
 using PersonIdentificationDashboard.Domain.Common;
 using PersonIdentificationDashboard.Domain.Exceptions;
-using PersonIdentificationDashboard.Domain.Faces;
 using PersonIdentificationDashboard.Domain.Persons;
 
 namespace PersonIdentificationDashboard.Application.Faces.Commands.EnrollFace;
 
 public sealed class EnrollFaceCommandHandler(
     IPersonRepository personRepository,
-    IFaceRecognitionService faceRecognitionService,
-    IUnitOfWork unitOfWork,
-    IDateTimeProvider dateTimeProvider) : IRequestHandler<EnrollFaceCommand, Guid>
+    IRecognitionService recognition,
+    IUnitOfWork unitOfWork) : IRequestHandler<EnrollFaceCommand, Guid>
 {
     public async Task<Guid> Handle(EnrollFaceCommand request, CancellationToken cancellationToken)
     {
-        var person = await personRepository.GetByIdWithFaceTemplatesAsync(request.PersonId, cancellationToken)
+        var person = await personRepository.GetByIdAsync(request.PersonId, cancellationToken)
             ?? throw new PersonNotFoundException(request.PersonId);
 
-        var extraction = await faceRecognitionService.ExtractEmbeddingAsync(request.ImageStream, cancellationToken);
-        if (!extraction.FaceDetected)
-        {
-            throw new FaceNotDetectedException();
-        }
+        var face = await recognition.EnrollAsync(person.Id, request.ImageStream, cancellationToken)
+            ?? throw new FaceNotDetectedException();
 
-        var embedding = FaceEmbedding.Create(extraction.Embedding!);
-        var template = person.EnrollFace(embedding, dateTimeProvider.UtcNow, extraction.Thumbnail);
-
-        personRepository.AddFaceTemplate(template);
+        person.SetAvatar(face.Thumbnail);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return template.Id;
+        return face.TemplateId;
     }
 }

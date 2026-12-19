@@ -1,3 +1,4 @@
+using PersonIdentificationDashboard.Contracts.Alerts;
 using Microsoft.Extensions.Logging;
 
 namespace PersonIdentificationDashboard.Application.Patterns.Behavioral.Observer;
@@ -6,7 +7,7 @@ namespace PersonIdentificationDashboard.Application.Patterns.Behavioral.Observer
 /// Observer: the subject. It tells every attached observer about a recognized person, without
 /// knowing what they do with it. One observer failing does not stop the others or the identification.
 /// </summary>
-public sealed class IdentificationSubject
+public sealed class IdentificationSubject : IIdentificationEventPublisher
 {
     private readonly List<IIdentificationObserver> _observers = [];
     private readonly ILogger<IdentificationSubject> _logger;

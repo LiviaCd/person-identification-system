@@ -1,6 +1,7 @@
 using FaceAiSharp;
 using Microsoft.Extensions.Logging;
-using PersonIdentificationDashboard.Application.Common.Interfaces;
+using PersonIdentificationDashboard.Application.Recognition;
+using PersonIdentificationDashboard.Contracts.Vision;
 using PersonIdentificationDashboard.Infrastructure.Patterns.Creational.Singleton;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats;
@@ -22,7 +23,7 @@ namespace PersonIdentificationDashboard.Infrastructure.FaceRecognition;
 /// face is treated as the subject. For video, detection and embedding are separate steps so that
 /// every face can be located often and identified only when needed.
 /// </summary>
-public sealed class FaceAiSharpFaceRecognitionService : IFaceRecognitionService
+public sealed class FaceAiSharpFaceRecognitionService : IFaceLocator, IFaceEmbedder
 {
     private static readonly TimeSpan SlowDetection = TimeSpan.FromMilliseconds(200);
 

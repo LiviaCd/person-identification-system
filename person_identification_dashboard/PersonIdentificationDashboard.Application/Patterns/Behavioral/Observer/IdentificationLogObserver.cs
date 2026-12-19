@@ -1,3 +1,4 @@
+using PersonIdentificationDashboard.Contracts.Alerts;
 using Microsoft.Extensions.Logging;
 
 namespace PersonIdentificationDashboard.Application.Patterns.Behavioral.Observer;

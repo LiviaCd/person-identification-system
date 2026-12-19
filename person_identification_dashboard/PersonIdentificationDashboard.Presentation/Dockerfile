@@ -28,6 +28,7 @@ EXPOSE 8081
 FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
+COPY ["PersonIdentificationDashboard.Contracts/PersonIdentificationDashboard.Contracts.csproj", "PersonIdentificationDashboard.Contracts/"]
 COPY ["PersonIdentificationDashboard.Domain/PersonIdentificationDashboard.Domain.csproj", "PersonIdentificationDashboard.Domain/"]
 COPY ["PersonIdentificationDashboard.Application/PersonIdentificationDashboard.Application.csproj", "PersonIdentificationDashboard.Application/"]
 COPY ["PersonIdentificationDashboard.Infrastructure/PersonIdentificationDashboard.Infrastructure.csproj", "PersonIdentificationDashboard.Infrastructure/"]

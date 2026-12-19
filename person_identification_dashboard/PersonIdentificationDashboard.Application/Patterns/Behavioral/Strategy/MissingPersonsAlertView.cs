@@ -1,4 +1,4 @@
-using PersonIdentificationDashboard.Application.Patterns.Behavioral.Observer;
+using PersonIdentificationDashboard.Contracts.Alerts;
 using PersonIdentificationDashboard.Domain.Cases;
 using PersonIdentificationDashboard.Domain.Users;
 

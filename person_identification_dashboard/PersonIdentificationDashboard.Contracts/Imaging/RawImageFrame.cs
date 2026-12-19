@@ -1,4 +1,4 @@
-namespace PersonIdentificationDashboard.Application.Common.Interfaces;
+namespace PersonIdentificationDashboard.Contracts.Imaging;
 
 /// <summary>
 /// A single already-decoded image, as interleaved 24-bit RGB pixel bytes (3 bytes per pixel,

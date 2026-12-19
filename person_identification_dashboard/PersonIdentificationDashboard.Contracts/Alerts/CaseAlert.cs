@@ -1,6 +1,6 @@
 using PersonIdentificationDashboard.Domain.Cases;
 
-namespace PersonIdentificationDashboard.Application.Patterns.Behavioral.Observer;
+namespace PersonIdentificationDashboard.Contracts.Alerts;
 
 /// <summary>A possible sighting of a person with an active case. Someone still has to verify it.</summary>
 public sealed record CaseAlert(

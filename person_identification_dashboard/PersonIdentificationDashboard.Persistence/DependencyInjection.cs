@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using PersonIdentificationDashboard.Domain.Common;
 using PersonIdentificationDashboard.Domain.Identification;
 using PersonIdentificationDashboard.Domain.Cases;
+using PersonIdentificationDashboard.Domain.Faces;
 using PersonIdentificationDashboard.Domain.Persons;
 using PersonIdentificationDashboard.Domain.Users;
 using PersonIdentificationDashboard.Persistence.Repositories;
@@ -23,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<IIdentificationAttemptRepository, IdentificationAttemptRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ICaseFileRepository, CaseFileRepository>();
+        services.AddScoped<IFaceTemplateRepository, FaceTemplateRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         return services;

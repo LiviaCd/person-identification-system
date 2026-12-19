@@ -2,15 +2,15 @@ using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using PersonIdentificationDashboard.Application.Patterns.Behavioral.Observer;
 using PersonIdentificationDashboard.Application.Patterns.Behavioral.Strategy;
+using PersonIdentificationDashboard.Contracts.Alerts;
 using PersonIdentificationDashboard.Domain.Cases;
 using PersonIdentificationDashboard.Domain.Faces;
 using PersonIdentificationDashboard.Domain.Users;
 
 namespace PersonIdentificationDashboard.Presentation.Pages.Alerts;
 
-public sealed class IndexModel(AlertStore store, IEnumerable<IAlertViewStrategy> strategies) : PageModel
+public sealed class IndexModel(IAlertFeed feed, IEnumerable<IAlertViewStrategy> strategies) : PageModel
 {
     public IReadOnlyList<AlertViewDto> Alerts { get; private set; } = [];
 
@@ -24,12 +24,12 @@ public sealed class IndexModel(AlertStore store, IEnumerable<IAlertViewStrategy>
     /// <summary>Confidence at which a face counts as a match; marked on every confidence bar.</summary>
     public double MatchThreshold => FaceMatcher.DefaultMatchThreshold;
 
-    public void OnGet() => Load();
+    public Task OnGetAsync() => LoadAsync();
 
     /// <summary>Just the list, for the page to refresh itself without reloading.</summary>
-    public PartialViewResult OnGetList()
+    public async Task<PartialViewResult> OnGetListAsync()
     {
-        Load();
+        await LoadAsync();
         Response.Headers.CacheControl = "no-store";
         return Partial("_AlertList", this);
     }
@@ -49,13 +49,13 @@ public sealed class IndexModel(AlertStore store, IEnumerable<IAlertViewStrategy>
         return at.ToLocalTime().ToString("MMM d", CultureInfo.InvariantCulture);
     }
 
-    private void Load()
+    private async Task LoadAsync()
     {
         // A role without a strategy sees nothing.
         var strategy = Enum.TryParse<UserRole>(User.FindFirstValue(ClaimTypes.Role), out var role)
             ? strategies.FirstOrDefault(s => s.Handles(role))
             : null;
 
-        Alerts = strategy?.Apply(store.Latest()) ?? [];
+        Alerts = strategy?.Apply(await feed.LatestAsync(HttpContext.RequestAborted)) ?? [];
     }
 }

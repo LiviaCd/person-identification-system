@@ -1,9 +1,9 @@
-using PersonIdentificationDashboard.Domain.Cases;
+using PersonIdentificationDashboard.Contracts.Alerts;
 
 namespace PersonIdentificationDashboard.Application.Patterns.Behavioral.Observer;
 
 /// <summary>Keeps the latest alerts in memory. Thread-safe. Cleared on restart.</summary>
-public sealed class AlertStore
+public sealed class AlertStore : IAlertFeed
 {
     private const int Capacity = 200;
 
@@ -13,12 +13,12 @@ public sealed class AlertStore
     private readonly Lock _gate = new();
     private readonly List<CaseAlert> _alerts = [];
 
-    public void Report(CaseFile caseFile, PersonIdentified identified)
+    public void Report(ActiveCase activeCase, PersonIdentified identified)
     {
         lock (_gate)
         {
             var index = _alerts.FindIndex(a =>
-                a.CaseId == caseFile.Id && a.Source == identified.Source && identified.At - a.LastSeenAt < SameAlert);
+                a.CaseId == activeCase.CaseId && a.Source == identified.Source && identified.At - a.LastSeenAt < SameAlert);
 
             if (index >= 0)
             {
@@ -33,7 +33,7 @@ public sealed class AlertStore
             }
 
             _alerts.Add(new CaseAlert(
-                caseFile.Id, caseFile.Type, caseFile.ReferenceNumber, identified.PersonId, identified.FullName,
+                activeCase.CaseId, activeCase.Type, activeCase.ReferenceNumber, identified.PersonId, identified.FullName,
                 identified.Confidence, identified.Source, identified.At, identified.At, 1));
 
             if (_alerts.Count > Capacity)
@@ -42,6 +42,8 @@ public sealed class AlertStore
             }
         }
     }
+
+    public Task<IReadOnlyList<CaseAlert>> LatestAsync(CancellationToken cancellationToken) => Task.FromResult(Latest());
 
     /// <summary>The alerts, most recently seen first.</summary>
     public IReadOnlyList<CaseAlert> Latest()

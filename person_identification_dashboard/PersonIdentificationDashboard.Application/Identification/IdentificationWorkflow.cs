@@ -1,47 +1,36 @@
-using PersonIdentificationDashboard.Application.Common.Exceptions;
 using PersonIdentificationDashboard.Application.Common.Interfaces;
-using PersonIdentificationDashboard.Application.Patterns.Behavioral.Observer;
+using PersonIdentificationDashboard.Contracts.Alerts;
+using PersonIdentificationDashboard.Contracts.Recognition;
 using PersonIdentificationDashboard.Domain.Common;
-using PersonIdentificationDashboard.Domain.Faces;
 using PersonIdentificationDashboard.Domain.Identification;
 using PersonIdentificationDashboard.Domain.Persons;
 
 namespace PersonIdentificationDashboard.Application.Identification;
 
 /// <summary>
-/// Shared "given an extracted face embedding, find the best match and log the attempt" logic,
+/// Shared "given what Recognition answered, name the person and log the attempt" logic,
 /// used by every identification entry point (single photo, live video frame, ...) so the
-/// matching policy and audit trail stay in exactly one place regardless of where the face
-/// embedding came from.
+/// audit trail stays in exactly one place regardless of where the face came from.
 /// </summary>
 public sealed class IdentificationWorkflow(
     IPersonRepository personRepository,
     IIdentificationAttemptRepository identificationAttemptRepository,
     IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider,
-    IdentificationSubject subject)
+    IIdentificationEventPublisher events)
 {
-    public async Task<IdentificationResultDto> MatchAndLogAsync(FaceExtractionResult extraction, CancellationToken cancellationToken)
+    public async Task<IdentificationResultDto> MatchAndLogAsync(FaceMatch match, CancellationToken cancellationToken)
     {
-        if (!extraction.FaceDetected)
-        {
-            throw new FaceNotDetectedException();
-        }
-
-        var probe = FaceEmbedding.Create(extraction.Embedding!);
-        var allTemplates = await personRepository.GetAllFaceTemplatesAsync(cancellationToken);
-        var match = FaceMatcher.FindBestMatch(probe, allTemplates);
-
         var now = dateTimeProvider.UtcNow;
         string? matchedPersonName = null;
 
-        if (match.IsMatch)
+        if (match.PersonId is { } photoId)
         {
-            var matchedPerson = await personRepository.GetByIdAsync(match.PersonId!.Value, cancellationToken);
+            var matchedPerson = await personRepository.GetByIdAsync(photoId, cancellationToken);
             matchedPersonName = matchedPerson?.FullName;
 
             identificationAttemptRepository.Add(
-                IdentificationAttempt.Matched(match.PersonId.Value, match.Confidence, now));
+                IdentificationAttempt.Matched(photoId, match.Confidence, now));
         }
         else
         {
@@ -50,29 +39,26 @@ public sealed class IdentificationWorkflow(
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        if (match.IsMatch && matchedPersonName is not null)
+        if (match.PersonId is { } notifiedId && matchedPersonName is not null)
         {
-            await subject.NotifyAsync(
-                new PersonIdentified(match.PersonId!.Value, matchedPersonName, match.Confidence, now, "Photo"),
+            await events.NotifyAsync(
+                new PersonIdentified(notifiedId, matchedPersonName, match.Confidence, now, "Photo"),
                 cancellationToken);
         }
 
-        return new IdentificationResultDto(match.IsMatch, match.PersonId, matchedPersonName, match.Confidence);
+        return new IdentificationResultDto(match.PersonId is not null, match.PersonId, matchedPersonName, match.Confidence);
     }
 
     /// <summary>
     /// Identifies one tracked face of a video session and records it in the history if due.
     /// </summary>
     public async Task IdentifyTrackAsync(
-        float[] embedding,
+        FaceMatch match,
         FaceTracker tracker,
         FaceTracker.IdentificationRequest request,
         AttemptLogThrottle throttle,
         CancellationToken cancellationToken)
     {
-        var allTemplates = await personRepository.GetAllFaceTemplatesAsync(cancellationToken);
-        var match = FaceMatcher.FindBestMatch(FaceEmbedding.Create(embedding), allTemplates);
-
         var person = match.PersonId is { } id
             ? await personRepository.GetByIdAsync(id, cancellationToken)
             : null;
@@ -100,7 +86,7 @@ public sealed class IdentificationWorkflow(
             // Inside the history limit, so observers are not called on every re-check.
             if (match.PersonId is { } seenId && person is not null)
             {
-                await subject.NotifyAsync(
+                await events.NotifyAsync(
                     new PersonIdentified(seenId, person.FullName, match.Confidence, now, "Live video"),
                     cancellationToken);
             }

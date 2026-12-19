@@ -1,6 +1,7 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\PersonIdentificationDashboard.Contracts\PersonIdentificationDashboard.Contracts.csproj" />
     <ProjectReference Include="..\PersonIdentificationDashboard.Domain\PersonIdentificationDashboard.Domain.csproj" />
   </ItemGroup>
 
@@ -15,5 +16,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="PersonIdentificationDashboard.Contracts.Imaging" />
+  </ItemGroup>
 
 </Project>

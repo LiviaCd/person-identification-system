@@ -1,3 +1,3 @@
-namespace PersonIdentificationDashboard.Application.Patterns.Behavioral.Observer;
+namespace PersonIdentificationDashboard.Contracts.Alerts;
 
 public sealed record PersonIdentified(Guid PersonId, string FullName, double Confidence, DateTimeOffset At, string Source);

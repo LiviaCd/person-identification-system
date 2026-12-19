@@ -1,13 +1,13 @@
 using MediatR;
-using PersonIdentificationDashboard.Application.Common.Interfaces;
+using PersonIdentificationDashboard.Contracts.Vision;
 
 namespace PersonIdentificationDashboard.Application.Identification.Commands.TrackFaces;
 
-public sealed class TrackFacesCommandHandler(IFaceRecognitionService faceRecognitionService)
+public sealed class TrackFacesCommandHandler(IFaceLocator locator)
     : IRequestHandler<TrackFacesCommand>
 {
     public async Task Handle(TrackFacesCommand request, CancellationToken cancellationToken) =>
         request.Tracker.Update(
-            await faceRecognitionService.DetectFacesAsync(request.Frame, cancellationToken),
+            await locator.DetectFacesAsync(request.Frame, cancellationToken),
             request.CapturedAtUtc);
 }

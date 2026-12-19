@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using PersonIdentificationDashboard.Application.Cases;
+using PersonIdentificationDashboard.Contracts.Alerts;
 using PersonIdentificationDashboard.Application.Patterns.Behavioral.Observer;
 using PersonIdentificationDashboard.Domain.Cases;
 using PersonIdentificationDashboard.Domain.Patterns.Creational.Builder;
@@ -54,7 +56,7 @@ public sealed class IdentificationObserverTests
     public async Task RepeatedSightingsMakeOneAlert()
     {
         var alerts = new AlertStore();
-        var observer = new CaseAlertObserver(new Cases(Wanted()), alerts);
+        var observer = new CaseAlertObserver(new ActiveCaseProvider(new Cases(Wanted())), alerts);
 
         await observer.OnPersonIdentifiedAsync(Seen(Now), CancellationToken.None);
         await observer.OnPersonIdentifiedAsync(Seen(Now.AddSeconds(5)), CancellationToken.None);
@@ -66,7 +68,7 @@ public sealed class IdentificationObserverTests
     public async Task ExpiredCaseRaisesNoAlert()
     {
         var alerts = new AlertStore();
-        var observer = new CaseAlertObserver(new Cases(Wanted(Now.AddDays(1))), alerts);
+        var observer = new CaseAlertObserver(new ActiveCaseProvider(new Cases(Wanted(Now.AddDays(1)))), alerts);
 
         await observer.OnPersonIdentifiedAsync(Seen(Now.AddDays(2)), CancellationToken.None);
 
