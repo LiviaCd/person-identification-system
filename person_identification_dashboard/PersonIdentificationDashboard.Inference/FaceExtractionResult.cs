@@ -1,4 +1,4 @@
-namespace PersonIdentificationDashboard.Application.Recognition;
+namespace PersonIdentificationDashboard.Inference;
 
 /// <summary>
 /// Result of trying to extract a face embedding from an image. <see cref="Embedding"/>

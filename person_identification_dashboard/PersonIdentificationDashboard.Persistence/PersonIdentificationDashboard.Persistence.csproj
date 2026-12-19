@@ -1,6 +1,7 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\PersonIdentificationDashboard.Contracts\PersonIdentificationDashboard.Contracts.csproj" />
     <ProjectReference Include="..\PersonIdentificationDashboard.Application\PersonIdentificationDashboard.Application.csproj" />
     <ProjectReference Include="..\PersonIdentificationDashboard.Domain\PersonIdentificationDashboard.Domain.csproj" />
   </ItemGroup>

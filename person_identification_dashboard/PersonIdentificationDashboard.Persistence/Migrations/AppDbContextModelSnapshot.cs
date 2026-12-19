@@ -62,33 +62,6 @@ namespace PersonIdentificationDashboard.Persistence.Migrations
                     b.ToTable("CaseFiles", (string)null);
                 });
 
-            modelBuilder.Entity("PersonIdentificationDashboard.Domain.Faces.FaceTemplate", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("TEXT");
-
-                    b.Property<long>("CreatedAtUtc")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Embedding")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<Guid>("PersonId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<byte[]>("Thumbnail")
-                        .HasMaxLength(32000)
-                        .HasColumnType("BLOB");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("PersonId");
-
-                    b.ToTable("FaceTemplates", (string)null);
-                });
-
             modelBuilder.Entity("PersonIdentificationDashboard.Domain.Identification.IdentificationAttempt", b =>
                 {
                     b.Property<Guid>("Id")
@@ -189,6 +162,36 @@ namespace PersonIdentificationDashboard.Persistence.Migrations
                     b.ToTable("Users", (string)null);
                 });
 
+            modelBuilder.Entity("PersonIdentificationDashboard.Persistence.Outbox.OutboxEntry", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<byte[]>("Body")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.Property<long>("CreatedAtUtc")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Destination")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Destination", "Id");
+
+                    b.ToTable("OutboxMessages", (string)null);
+                });
+
             modelBuilder.Entity("PersonIdentificationDashboard.Domain.Cases.CaseFile", b =>
                 {
                     b.HasOne("PersonIdentificationDashboard.Domain.Persons.Person", null)
@@ -196,20 +199,6 @@ namespace PersonIdentificationDashboard.Persistence.Migrations
                         .HasForeignKey("PersonId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-                });
-
-            modelBuilder.Entity("PersonIdentificationDashboard.Domain.Faces.FaceTemplate", b =>
-                {
-                    b.HasOne("PersonIdentificationDashboard.Domain.Persons.Person", null)
-                        .WithMany("FaceTemplates")
-                        .HasForeignKey("PersonId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("PersonIdentificationDashboard.Domain.Persons.Person", b =>
-                {
-                    b.Navigation("FaceTemplates");
                 });
 #pragma warning restore 612, 618
         }

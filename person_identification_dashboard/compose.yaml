@@ -1,4 +1,4 @@
-# Needs RABBITMQ_PASSWORD and ALERTS_API_KEY, for example in a .env file next to this one.
+# Needs RABBITMQ_PASSWORD, ALERTS_API_KEY and RECOGNITION_API_KEY, for example in a .env file next to this one.
 services:
   rabbitmq:
     image: rabbitmq:4-management
@@ -38,6 +38,19 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  recognition:
+    build:
+      context: .
+      dockerfile: PersonIdentificationDashboard.Recognition/Dockerfile
+    image: person-identification-recognition
+    ports:
+      - "127.0.0.1:8082:8080"
+    environment:
+      ConnectionStrings__Default: "Data Source=/app/data/recognition.db"
+      Recognition__ApiKey: "${RECOGNITION_API_KEY:?Set RECOGNITION_API_KEY}"
+    volumes:
+      - recognition-data:/app/data
+
   dashboard:
     build:
       context: .
@@ -53,6 +66,8 @@ services:
       RabbitMq__Host: rabbitmq
       RabbitMq__UserName: pid
       RabbitMq__Password: "${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}"
+      Recognition__Url: "http://recognition:8080"
+      Recognition__ApiKey: "${RECOGNITION_API_KEY:?Set RECOGNITION_API_KEY}"
       Alerts__Url: "http://alerts:8080"
       Alerts__ApiKey: "${ALERTS_API_KEY:?Set ALERTS_API_KEY}"
     volumes:
@@ -60,8 +75,11 @@ services:
     depends_on:
       rabbitmq:
         condition: service_healthy
+      recognition:
+        condition: service_started
 
 volumes:
   dashboard-data:
   alerts-data:
+  recognition-data:
   rabbitmq-data:

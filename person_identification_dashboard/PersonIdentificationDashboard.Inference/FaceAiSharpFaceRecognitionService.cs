@@ -1,8 +1,7 @@
 using FaceAiSharp;
 using Microsoft.Extensions.Logging;
-using PersonIdentificationDashboard.Application.Recognition;
 using PersonIdentificationDashboard.Contracts.Vision;
-using PersonIdentificationDashboard.Infrastructure.Patterns.Creational.Singleton;
+using PersonIdentificationDashboard.Inference.Patterns.Creational.Singleton;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats;
 using SixLabors.ImageSharp.Formats.Jpeg;
@@ -10,7 +9,7 @@ using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
 using System.Diagnostics;
 
-namespace PersonIdentificationDashboard.Infrastructure.FaceRecognition;
+namespace PersonIdentificationDashboard.Inference;
 
 /// <summary>
 /// Turns a photo into a face embedding using FaceAiSharp, a .NET wrapper around ONNX Runtime
@@ -34,16 +33,14 @@ public sealed class FaceAiSharpFaceRecognitionService : IFaceLocator, IFaceEmbed
     private const int ThumbnailSize = 96;
     private const float ThumbnailMargin = 0.35f;
 
-    private readonly IFaceDetectorWithLandmarks _detector;
-    private readonly IFaceEmbeddingsGenerator _embeddingsGenerator;
+    private readonly FaceModels _models;
 
     private readonly ILogger<FaceAiSharpFaceRecognitionService> _logger;
 
     public FaceAiSharpFaceRecognitionService(FaceModels models, ILogger<FaceAiSharpFaceRecognitionService> logger)
     {
         _logger = logger;
-        _detector = models.Detector;
-        _embeddingsGenerator = models.EmbeddingsGenerator;
+        _models = models;
     }
 
     public async Task<FaceExtractionResult> ExtractEmbeddingAsync(Stream imageStream, CancellationToken cancellationToken)
@@ -68,7 +65,7 @@ public sealed class FaceAiSharpFaceRecognitionService : IFaceLocator, IFaceEmbed
         }
 
         var timer = Stopwatch.StartNew();
-        var faces = _detector.DetectFaces(image);
+        var faces = _models.Detector.DetectFaces(image);
         _logger.Log(
             timer.Elapsed > SlowDetection ? LogLevel.Information : LogLevel.Debug,
             "Timing: face detection on {Width}x{Height} took {ElapsedMs} ms, {FaceCount} face(s)",
@@ -91,8 +88,8 @@ public sealed class FaceAiSharpFaceRecognitionService : IFaceLocator, IFaceEmbed
         using var image = Image.LoadPixelData<Rgb24>(frame.PixelData, frame.Width, frame.Height);
 
         var timer = Stopwatch.StartNew();
-        _embeddingsGenerator.AlignFaceUsingLandmarks(image, face.Landmarks.Select(p => new PointF(p.X, p.Y)).ToArray());
-        var embedding = _embeddingsGenerator.GenerateEmbedding(image);
+        _models.EmbeddingsGenerator.AlignFaceUsingLandmarks(image, face.Landmarks.Select(p => new PointF(p.X, p.Y)).ToArray());
+        var embedding = _models.EmbeddingsGenerator.GenerateEmbedding(image);
         _logger.LogInformation("Timing: face embedding took {ElapsedMs} ms", timer.ElapsedMilliseconds);
 
         return Task.FromResult(embedding);
@@ -100,7 +97,7 @@ public sealed class FaceAiSharpFaceRecognitionService : IFaceLocator, IFaceEmbed
 
     private FaceExtractionResult ExtractEmbedding(Image<Rgb24> image)
     {
-        var faces = _detector.DetectFaces(image);
+        var faces = _models.Detector.DetectFaces(image);
         if (faces.Count == 0)
         {
             return FaceExtractionResult.NotDetected;
@@ -119,8 +116,8 @@ public sealed class FaceAiSharpFaceRecognitionService : IFaceLocator, IFaceEmbed
         // Aligning rewrites the image, so the picture of the face is cut out first.
         var thumbnail = CreateThumbnail(image, subject.Box);
 
-        _embeddingsGenerator.AlignFaceUsingLandmarks(image, subject.Landmarks);
-        var embedding = _embeddingsGenerator.GenerateEmbedding(image);
+        _models.EmbeddingsGenerator.AlignFaceUsingLandmarks(image, subject.Landmarks);
+        var embedding = _models.EmbeddingsGenerator.GenerateEmbedding(image);
 
         return FaceExtractionResult.Detected(embedding, thumbnail);
     }

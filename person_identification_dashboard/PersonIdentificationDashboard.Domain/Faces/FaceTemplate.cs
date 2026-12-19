@@ -34,5 +34,10 @@ public sealed class FaceTemplate : Entity
     public static FaceTemplate Create(Guid personId, FaceEmbedding embedding, DateTimeOffset nowUtc, byte[]? thumbnail = null) =>
         new(personId, embedding.ToArray(), nowUtc, thumbnail is { Length: > 0 } ? thumbnail : null);
 
+    /// <summary>Recreates a template that already exists elsewhere, keeping its identity.</summary>
+    public static FaceTemplate Restore(
+        Guid id, Guid personId, float[] embedding, DateTimeOffset createdAtUtc, byte[]? thumbnail) =>
+        new(personId, FaceEmbedding.Create(embedding).ToArray(), createdAtUtc, thumbnail) { Id = id };
+
     public FaceEmbedding ToFaceEmbedding() => FaceEmbedding.Create(Embedding);
 }

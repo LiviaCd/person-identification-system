@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using PersonIdentificationDashboard.Application.Cases;
 using PersonIdentificationDashboard.Application.Common.Exceptions;
+using PersonIdentificationDashboard.Contracts.Recognition;
 using PersonIdentificationDashboard.Application.Faces.Commands.EnrollFace;
 using PersonIdentificationDashboard.Application.Persons;
 using PersonIdentificationDashboard.Application.Persons.Commands.DeletePerson;
@@ -50,6 +51,10 @@ public sealed class DetailsModel(ISender sender, IUserRepository users) : PageMo
         catch (PersonNotFoundException)
         {
             return NotFound();
+        }
+        catch (RecognitionUnavailableException)
+        {
+            ErrorMessage = "The recognition service is not answering. Try again in a moment.";
         }
         catch (FaceNotDetectedException)
         {

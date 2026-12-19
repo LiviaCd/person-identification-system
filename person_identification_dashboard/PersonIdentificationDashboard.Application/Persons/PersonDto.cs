@@ -1,3 +1,4 @@
+// EnrolledFaceCount is null when the Recognition service cannot be asked.
 namespace PersonIdentificationDashboard.Application.Persons;
 
 public sealed record PersonDto(
@@ -5,6 +6,6 @@ public sealed record PersonDto(
     string FullName,
     string? ExternalReference,
     DateTimeOffset CreatedAtUtc,
-    int EnrolledFaceCount,
+    int? EnrolledFaceCount,
     byte[]? Avatar = null,
     IReadOnlyList<FaceTemplateDto>? Faces = null);

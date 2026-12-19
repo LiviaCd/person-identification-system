@@ -1,37 +1,35 @@
 using PersonIdentificationDashboard.Alerts;
-using PersonIdentificationDashboard.Application.Recognition;
-using PersonIdentificationDashboard.Domain.Faces;
-using PersonIdentificationDashboard.Infrastructure.Patterns.Creational.Singleton;
+using PersonIdentificationDashboard.Application.Identification;
+using PersonIdentificationDashboard.Infrastructure.Recognition;
+using PersonIdentificationDashboard.Recognition;
 using Xunit;
 
 namespace PersonIdentificationDashboard.Tests;
 
-/// <summary>Fails when code reaches into another module's internals instead of using its contract.</summary>
+/// <summary>Fails when one deployable starts depending on the insides of another.</summary>
 public sealed class ModuleBoundaryTests
 {
     private const string Root = "PersonIdentificationDashboard.";
 
-    private static readonly Type[] Types =
-    [
-        .. typeof(RecognitionService).Assembly.GetTypes(),
-        .. typeof(FaceModels).Assembly.GetTypes(),
-    ];
-
-    private static IEnumerable<Type> Dependencies(Type type) =>
-        type.GetConstructors().SelectMany(c => c.GetParameters()).Select(p => p.ParameterType);
-
-    [Theory]
-    [InlineData(typeof(IFaceTemplateRepository), Root + "Application.Recognition")]
-    [InlineData(typeof(IFaceEmbedder), Root + "Application.Recognition")]
-    public void ModuleInternalsAreUsedOnlyInsideTheModule(Type internalType, string module) =>
-        Assert.DoesNotContain(Types, t => t.Namespace != module && Dependencies(t).Contains(internalType));
+    private static IEnumerable<string> ReferencesOf(Type type) =>
+        type.Assembly.GetReferencedAssemblies().Select(a => a.Name!).Where(name => name.StartsWith(Root)).Order();
 
     [Fact]
     public void TheAlertsServiceSharesOnlyContractsAndDomainTypes() =>
+        Assert.Equal([Root + "Contracts", Root + "Domain"], ReferencesOf(typeof(AlertRepository)));
+
+    [Fact]
+    public void TheRecognitionServiceDependsOnNothingOfTheDashboard() =>
         Assert.Equal(
-            [Root + "Contracts", Root + "Domain"],
-            typeof(AlertRepository).Assembly.GetReferencedAssemblies()
-                .Select(a => a.Name!)
-                .Where(name => name.StartsWith(Root))
-                .Order());
+            [Root + "Contracts", Root + "Domain", Root + "Inference"],
+            ReferencesOf(typeof(RecognitionService)));
+
+    [Theory]
+    [InlineData(typeof(IdentificationWorkflow))]
+    [InlineData(typeof(HttpRecognitionService))]
+    public void TheDashboardReachesOtherServicesOnlyThroughContracts(Type dashboardType)
+    {
+        Assert.DoesNotContain(Root + "Recognition", ReferencesOf(dashboardType));
+        Assert.DoesNotContain(Root + "Alerts", ReferencesOf(dashboardType));
+    }
 }

@@ -65,7 +65,11 @@
                                         </a>
                                     </td>
                                     <td>
-                                        @if (person.EnrolledFaceCount > 0)
+                                        @if (person.EnrolledFaceCount is null)
+                                        {
+                                            <span class="badge badge-warning">Unavailable</span>
+                                        }
+                                        else if (person.EnrolledFaceCount > 0)
                                         {
                                             <span class="badge badge-success">@person.EnrolledFaceCount @(person.EnrolledFaceCount == 1 ? "face" : "faces")</span>
                                         }

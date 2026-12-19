@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PersonIdentificationDashboard.Domain.Faces;
 
-namespace PersonIdentificationDashboard.Persistence.Configurations;
+namespace PersonIdentificationDashboard.Recognition;
 
 public sealed class FaceTemplateConfiguration : IEntityTypeConfiguration<FaceTemplate>
 {

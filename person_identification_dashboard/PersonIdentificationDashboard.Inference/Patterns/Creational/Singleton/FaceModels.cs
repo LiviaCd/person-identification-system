@@ -1,7 +1,7 @@
 using FaceAiSharp;
 using Microsoft.ML.OnnxRuntime;
 
-namespace PersonIdentificationDashboard.Infrastructure.Patterns.Creational.Singleton;
+namespace PersonIdentificationDashboard.Inference.Patterns.Creational.Singleton;
 
 /// <summary>
 /// Singleton: the face detection and embedding models are large and slow to load, so the process
@@ -19,17 +19,22 @@ public sealed class FaceModels
 
     private static readonly Lazy<FaceModels> LazyInstance = new(() => new FaceModels());
 
+    private readonly Lazy<IFaceDetectorWithLandmarks> _detector =
+        new(() => FaceAiSharpBundleFactory.CreateFaceDetectorWithLandmarks(CreateSessionOptions(DetectorThreads)));
+
+    private readonly Lazy<IFaceEmbeddingsGenerator> _embeddingsGenerator =
+        new(() => FaceAiSharpBundleFactory.CreateFaceEmbeddingsGenerator(CreateSessionOptions(EmbeddingThreads)));
+
     private FaceModels()
     {
-        Detector = FaceAiSharpBundleFactory.CreateFaceDetectorWithLandmarks(CreateSessionOptions(DetectorThreads));
-        EmbeddingsGenerator = FaceAiSharpBundleFactory.CreateFaceEmbeddingsGenerator(CreateSessionOptions(EmbeddingThreads));
     }
 
     public static FaceModels Instance => LazyInstance.Value;
 
-    public IFaceDetectorWithLandmarks Detector { get; }
+    // Loaded separately: a service that only detects never loads the much larger embedding model.
+    public IFaceDetectorWithLandmarks Detector => _detector.Value;
 
-    public IFaceEmbeddingsGenerator EmbeddingsGenerator { get; }
+    public IFaceEmbeddingsGenerator EmbeddingsGenerator => _embeddingsGenerator.Value;
 
     private static SessionOptions CreateSessionOptions(int threads)
     {

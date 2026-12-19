@@ -303,7 +303,7 @@
                                             @person.FullName
                                         </a>
                                     </td>
-                                    <td>@person.EnrolledFaceCount</td>
+                                    <td>@(person.EnrolledFaceCount?.ToString() ?? "?")</td>
                                 </tr>
                             }
                         </tbody>

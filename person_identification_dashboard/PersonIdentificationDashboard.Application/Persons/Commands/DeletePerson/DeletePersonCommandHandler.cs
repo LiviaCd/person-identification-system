@@ -9,7 +9,7 @@ namespace PersonIdentificationDashboard.Application.Persons.Commands.DeletePerso
 
 public sealed class DeletePersonCommandHandler(
     IPersonRepository personRepository,
-    IRecognitionService recognition,
+    IRecognitionOutbox recognition,
     IAlertOutbox alerts,
     IUnitOfWork unitOfWork) : IRequestHandler<DeletePersonCommand>
 {
@@ -19,10 +19,9 @@ public sealed class DeletePersonCommandHandler(
             ?? throw new PersonNotFoundException(request.PersonId);
 
         personRepository.Remove(person);
+        alerts.Add(new PersonDeleted(request.PersonId));
+        recognition.RemovePerson(request.PersonId);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // The shared database already cascades. With its own database, Recognition needs to be told.
-        await recognition.RemovePersonAsync(request.PersonId, cancellationToken);
-        alerts.Add(new PersonDeleted(request.PersonId));
     }
 }

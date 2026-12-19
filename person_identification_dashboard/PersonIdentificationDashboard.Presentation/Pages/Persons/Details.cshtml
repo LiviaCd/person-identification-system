@@ -6,6 +6,7 @@
     ViewData["Title"] = Model.Person.FullName;
     var inv = CultureInfo.InvariantCulture;
     var now = DateTimeOffset.UtcNow;
+    var unknown = Model.Person.EnrolledFaceCount is null;
     var ready = Model.Person.EnrolledFaceCount > 0;
     var activeCases = Model.Cases.Count(c => c.ValidUntilUtc is not { } until || until >= now);
     var reference = Model.Person.ExternalReference;
@@ -54,12 +55,12 @@
     <div class="stat-grid stat-grid--4" aria-label="Summary">
         <div class="stat-tile">
             <div class="stat-tile__label">Recognition</div>
-            <div class="stat-tile__value stat-tile__value--text @(ready ? "stat-tile__value--success" : "stat-tile__value--warning")">@(ready ? "Ready" : "Not ready")</div>
-            <div class="stat-tile__hint">@(ready ? "Can be recognized on camera" : "Enroll a face to start")</div>
+            <div class="stat-tile__value stat-tile__value--text @(ready ? "stat-tile__value--success" : "stat-tile__value--warning")">@(unknown ? "Unknown" : ready ? "Ready" : "Not ready")</div>
+            <div class="stat-tile__hint">@(unknown ? "The recognition service is not answering" : ready ? "Can be recognized on camera" : "Enroll a face to start")</div>
         </div>
         <div class="stat-tile">
             <div class="stat-tile__label">Face templates</div>
-            <div class="stat-tile__value">@Model.Person.EnrolledFaceCount</div>
+            <div class="stat-tile__value">@(Model.Person.EnrolledFaceCount?.ToString() ?? "?")</div>
             <div class="stat-tile__hint">More angles help in other light</div>
         </div>
         <div class="stat-tile">

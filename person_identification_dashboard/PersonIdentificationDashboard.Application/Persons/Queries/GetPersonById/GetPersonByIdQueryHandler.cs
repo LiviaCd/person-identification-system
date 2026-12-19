@@ -13,16 +13,24 @@ public sealed class GetPersonByIdQueryHandler(IPersonRepository personRepository
         var person = await personRepository.GetByIdAsync(request.PersonId, cancellationToken)
             ?? throw new PersonNotFoundException(request.PersonId);
 
-        var faces = await recognition.GetFacesAsync([person.Id], cancellationToken);
+        IReadOnlyList<EnrolledFace>? faces = null;
+        try
+        {
+            faces = await recognition.GetFacesAsync([person.Id], cancellationToken);
+        }
+        catch (RecognitionUnavailableException)
+        {
+            // The person is still shown; only their faces are unknown.
+        }
 
         return new PersonDto(
             person.Id,
             person.FullName,
             person.ExternalReference,
             person.CreatedAtUtc,
-            faces.Count,
+            faces?.Count,
             person.Avatar,
-            faces
+            (faces ?? [])
                 .OrderByDescending(f => f.EnrolledAtUtc)
                 // Before each face kept its own picture, the person's avatar was the picture of the newest face.
                 .Select((f, index) => new FaceTemplateDto(f.TemplateId, f.EnrolledAtUtc, f.Thumbnail ?? (index == 0 ? person.Avatar : null)))

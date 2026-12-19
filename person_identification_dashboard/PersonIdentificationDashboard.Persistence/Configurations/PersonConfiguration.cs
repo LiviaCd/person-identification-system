@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using PersonIdentificationDashboard.Domain.Faces;
 using PersonIdentificationDashboard.Domain.Persons;
 
 namespace PersonIdentificationDashboard.Persistence.Configurations;
@@ -25,10 +24,5 @@ public sealed class PersonConfiguration : IEntityTypeConfiguration<Person>
 
         builder.Property(p => p.Avatar)
             .HasMaxLength(32_000);
-
-        builder.HasMany<FaceTemplate>()
-            .WithOne()
-            .HasForeignKey(f => f.PersonId)
-            .OnDelete(DeleteBehavior.Cascade);
     }
 }

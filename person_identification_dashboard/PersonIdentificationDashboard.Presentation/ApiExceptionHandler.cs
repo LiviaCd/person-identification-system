@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 using PersonIdentificationDashboard.Application.Common.Exceptions;
+using PersonIdentificationDashboard.Contracts.Recognition;
 using PersonIdentificationDashboard.Domain.Exceptions;
 using PersonIdentificationDashboard.Infrastructure.Video;
 
@@ -20,6 +21,7 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
             FaceNotDetectedException => (StatusCodes.Status422UnprocessableEntity, exception.Message),
             VideoSourceNotAvailableException => (StatusCodes.Status400BadRequest, exception.Message),
             DomainException => (StatusCodes.Status400BadRequest, exception.Message),
+            RecognitionUnavailableException => (StatusCodes.Status503ServiceUnavailable, exception.Message),
             _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred."),
         };
 

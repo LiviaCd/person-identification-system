@@ -24,20 +24,24 @@ public sealed class IdentificationWorkflow(
         var now = dateTimeProvider.UtcNow;
         string? matchedPersonName = null;
 
-        if (match.PersonId is { } photoId)
+        if (match.PersonId is { } photoId && await personRepository.GetByIdAsync(photoId, cancellationToken) is null)
         {
-            var matchedPerson = await personRepository.GetByIdAsync(photoId, cancellationToken);
+            // Deleted here, and Recognition has not been told yet.
+            match = match with { PersonId = null };
+        }
+
+        if (match.PersonId is { } matchedId)
+        {
+            var matchedPerson = await personRepository.GetByIdAsync(matchedId, cancellationToken);
             matchedPersonName = matchedPerson?.FullName;
 
             identificationAttemptRepository.Add(
-                IdentificationAttempt.Matched(photoId, match.Confidence, now));
+                IdentificationAttempt.Matched(matchedId, match.Confidence, now));
         }
         else
         {
             identificationAttemptRepository.Add(IdentificationAttempt.NoMatch(match.Confidence, now));
         }
-
-        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         if (match.PersonId is { } notifiedId && matchedPersonName is not null)
         {
@@ -45,6 +49,9 @@ public sealed class IdentificationWorkflow(
                 new PersonIdentified(notifiedId, matchedPersonName, match.Confidence, now, "Photo"),
                 cancellationToken);
         }
+
+        // Saved after notifying: a message an observer staged is committed with the attempt.
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return new IdentificationResultDto(match.PersonId is not null, match.PersonId, matchedPersonName, match.Confidence);
     }
@@ -63,6 +70,10 @@ public sealed class IdentificationWorkflow(
         var person = match.PersonId is { } id
             ? await personRepository.GetByIdAsync(id, cancellationToken)
             : null;
+        if (person is null)
+        {
+            match = match with { PersonId = null };
+        }
 
         var now = dateTimeProvider.UtcNow;
         if (!tracker.Assign(request, match.PersonId, person?.FullName, match.Confidence, now))
@@ -82,7 +93,6 @@ public sealed class IdentificationWorkflow(
             identificationAttemptRepository.Add(match.PersonId is { } matchedId
                 ? IdentificationAttempt.Matched(matchedId, match.Confidence, now)
                 : IdentificationAttempt.NoMatch(match.Confidence, now));
-            await unitOfWork.SaveChangesAsync(cancellationToken);
 
             // Inside the history limit, so observers are not called on every re-check.
             if (match.PersonId is { } seenId && person is not null)
@@ -91,6 +101,8 @@ public sealed class IdentificationWorkflow(
                     new PersonIdentified(seenId, person.FullName, match.Confidence, now, "Live video", camera),
                     cancellationToken);
             }
+
+            await unitOfWork.SaveChangesAsync(cancellationToken);
         }
     }
 }

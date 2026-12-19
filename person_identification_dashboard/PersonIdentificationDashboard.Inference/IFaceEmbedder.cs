@@ -1,8 +1,7 @@
-namespace PersonIdentificationDashboard.Application.Recognition;
+namespace PersonIdentificationDashboard.Inference;
 
 /// <summary>
-/// The embedding model, used only inside Recognition. Implemented in the Infrastructure layer so the
-/// model technology can be swapped without touching Application or Domain code.
+/// The embedding model, used only by the Recognition service.
 /// </summary>
 public interface IFaceEmbedder
 {

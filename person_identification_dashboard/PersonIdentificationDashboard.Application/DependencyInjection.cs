@@ -6,9 +6,7 @@ using PersonIdentificationDashboard.Application.Common.Behaviors;
 using PersonIdentificationDashboard.Application.Identification;
 using PersonIdentificationDashboard.Application.Patterns.Behavioral.Observer;
 using PersonIdentificationDashboard.Application.Patterns.Behavioral.Strategy;
-using PersonIdentificationDashboard.Application.Recognition;
 using PersonIdentificationDashboard.Contracts.Alerts;
-using PersonIdentificationDashboard.Contracts.Recognition;
 
 namespace PersonIdentificationDashboard.Application;
 
@@ -30,7 +28,6 @@ public static class DependencyInjection
         services.AddScoped<IdentificationWorkflow>();
 
         // Module boundaries. Extracting a module means replacing its registration with a client.
-        services.AddScoped<IRecognitionService, RecognitionService>();
         services.AddScoped<IActiveCaseProvider, ActiveCaseProvider>();
 
         services.AddScoped<IIdentificationObserver, AlertPublishingObserver>();

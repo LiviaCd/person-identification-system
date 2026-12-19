@@ -1,15 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\PersonIdentificationDashboard.Inference\PersonIdentificationDashboard.Inference.csproj" />
     <ProjectReference Include="..\PersonIdentificationDashboard.Contracts\PersonIdentificationDashboard.Contracts.csproj" />
     <ProjectReference Include="..\PersonIdentificationDashboard.Application\PersonIdentificationDashboard.Application.csproj" />
     <ProjectReference Include="..\PersonIdentificationDashboard.Domain\PersonIdentificationDashboard.Domain.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="FaceAiSharp" Version="0.6.38" />
-    <PackageReference Include="FaceAiSharp.Bundle" Version="0.6.38" />
-    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.26.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="9.0.9" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.9" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="9.0.9" />

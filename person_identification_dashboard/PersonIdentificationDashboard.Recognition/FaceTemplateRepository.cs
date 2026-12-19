@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using PersonIdentificationDashboard.Domain.Faces;
 
-namespace PersonIdentificationDashboard.Persistence.Repositories;
+namespace PersonIdentificationDashboard.Recognition;
 
-public sealed class FaceTemplateRepository(AppDbContext dbContext) : IFaceTemplateRepository
+public sealed class FaceTemplateRepository(RecognitionDbContext dbContext) : IFaceTemplateRepository
 {
     public async Task<IReadOnlyList<FaceTemplate>> GetAllAsync(CancellationToken cancellationToken) =>
         await dbContext.FaceTemplates.ToListAsync(cancellationToken);

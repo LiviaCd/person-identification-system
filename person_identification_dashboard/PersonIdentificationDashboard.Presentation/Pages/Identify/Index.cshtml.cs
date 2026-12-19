@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using PersonIdentificationDashboard.Application.Common.Exceptions;
+using PersonIdentificationDashboard.Contracts.Recognition;
 using PersonIdentificationDashboard.Application.Identification;
 using PersonIdentificationDashboard.Application.Identification.Commands.IdentifyPerson;
 
@@ -29,6 +30,10 @@ public sealed class IndexModel(ISender sender) : PageModel
         {
             await using var stream = photo.OpenReadStream();
             Result = await sender.Send(new IdentifyPersonCommand(stream), cancellationToken);
+        }
+        catch (RecognitionUnavailableException)
+        {
+            ErrorMessage = "The recognition service is not answering. Try again in a moment.";
         }
         catch (FaceNotDetectedException)
         {

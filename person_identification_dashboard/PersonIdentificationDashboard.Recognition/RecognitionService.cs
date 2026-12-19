@@ -1,15 +1,15 @@
-using PersonIdentificationDashboard.Application.Common.Interfaces;
+using PersonIdentificationDashboard.Inference;
 using PersonIdentificationDashboard.Contracts.Recognition;
 using PersonIdentificationDashboard.Domain.Common;
 using PersonIdentificationDashboard.Domain.Faces;
 
-namespace PersonIdentificationDashboard.Application.Recognition;
+namespace PersonIdentificationDashboard.Recognition;
 
 public sealed class RecognitionService(
     IFaceEmbedder embedder,
     IFaceTemplateRepository templates,
     IUnitOfWork unitOfWork,
-    IDateTimeProvider dateTimeProvider) : IRecognitionService
+    TimeProvider clock) : IRecognitionService
 {
     public async Task<FaceMatch> IdentifyAsync(RawImageFrame frame, DetectedFace face, CancellationToken cancellationToken)
     {
@@ -37,7 +37,7 @@ public sealed class RecognitionService(
         }
 
         var template = FaceTemplate.Create(
-            personId, FaceEmbedding.Create(extraction.Embedding!), dateTimeProvider.UtcNow, extraction.Thumbnail);
+            personId, FaceEmbedding.Create(extraction.Embedding!), clock.GetUtcNow(), extraction.Thumbnail);
         templates.Add(template);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -53,6 +53,19 @@ public sealed class RecognitionService(
         foreach (var template in await templates.GetByPersonsAsync([personId], cancellationToken))
         {
             templates.Remove(template);
+        }
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Adds the templates not already here, so it is safe to repeat.</summary>
+    public async Task ImportAsync(IReadOnlyList<ImportedTemplate> imported, CancellationToken cancellationToken)
+    {
+        var personIds = imported.Select(t => t.PersonId).Distinct().ToList();
+        var known = (await templates.GetByPersonsAsync(personIds, cancellationToken)).Select(t => t.Id).ToHashSet();
+        foreach (var t in imported.Where(t => !known.Contains(t.Id)))
+        {
+            templates.Add(FaceTemplate.Restore(t.Id, t.PersonId, t.Embedding, t.CreatedAtUtc, t.Thumbnail));
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
