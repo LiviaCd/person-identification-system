@@ -1,0 +1,30 @@
+using MediatR;
+using PersonIdentificationSystem.Application.Identification.Commands.IdentifyPerson;
+using PersonIdentificationSystem.Application.Identification.Queries.GetIdentificationHistory;
+using PersonIdentificationSystem.Presentation.Auth;
+
+namespace PersonIdentificationSystem.Presentation.Endpoints;
+
+public static class IdentificationEndpoints
+{
+    public static RouteGroupBuilder MapIdentificationEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/api/identifications").WithTags("Identification")
+            .RequireAuthorization(Policies.Biometrics);
+
+        group.MapPost("/", async (IFormFile photo, ISender sender, CancellationToken ct) =>
+        {
+            await using var stream = photo.OpenReadStream();
+            var result = await sender.Send(new IdentifyPersonCommand(stream), ct);
+            return TypedResults.Ok(result);
+        }).DisableAntiforgery();
+
+        group.MapGet("/", async ([AsParameters] HistoryRequest request, ISender sender, CancellationToken ct) =>
+        {
+            var result = await sender.Send(new GetIdentificationHistoryQuery(request.Page, request.PageSize), ct);
+            return TypedResults.Ok(result);
+        });
+
+        return group;
+    }
+}

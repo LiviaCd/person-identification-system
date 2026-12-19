@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What the modules (Vision, Recognition, Alerts, Dashboard) may know about each other. -->
+  <ItemGroup>
+    <!-- Only for the shared CaseType enum. -->
+    <ProjectReference Include="..\PersonIdentificationSystem.Domain\PersonIdentificationSystem.Domain.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>
