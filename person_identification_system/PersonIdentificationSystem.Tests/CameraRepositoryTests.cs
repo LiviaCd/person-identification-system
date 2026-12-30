@@ -33,7 +33,7 @@ public sealed class CameraRepositoryTests : IDisposable
     [Fact]
     public async Task A_camera_is_stored_and_read_back_with_its_state()
     {
-        var camera = CameraBuilder.Named("Entrance").Rtsp("rtsp://10.0.0.5/stream").At("Hall").Build(Now);
+        var camera = CameraBuilder.Named("Entrance").Rtsp("rtsp://10.0.0.5/stream").At("Hall").AtCoordinates(47.0105, 28.8638).Build(Now);
         camera.BeginConnect(Now);
         camera.MarkFailed("No answer.", Now);
         _cameras.Add(camera);
@@ -45,6 +45,7 @@ public sealed class CameraRepositoryTests : IDisposable
         Assert.NotNull(read);
         Assert.Equal(CameraStatus.Failed, read.Status);
         Assert.Equal("No answer.", read.LastError);
+        Assert.Equal((47.0105, 28.8638), (read.Latitude, read.Longitude));
         Assert.Equal("rtsp://10.0.0.5/stream", read.Label);
     }
 

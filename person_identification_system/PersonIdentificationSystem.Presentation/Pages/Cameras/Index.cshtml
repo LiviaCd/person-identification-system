@@ -31,6 +31,15 @@
         <div class="alert alert-danger" role="alert">@Model.ErrorMessage</div>
     }
 
+    @if (Model.HasPositions)
+    {
+        <section class="card section-gap" aria-labelledby="overviewTitle">
+            <h2 class="card__title" id="overviewTitle">Map</h2>
+            <div class="map-picker map-picker--tall" data-overview-map data-cameras="@Model.OverviewJson" role="application" aria-labelledby="overviewTitle"></div>
+            <p class="field__hint">Green is online, red failed, amber connecting, grey offline. Cameras without a position are not shown.</p>
+        </section>
+    }
+
     <div class="split">
         <section class="card card--flush" aria-labelledby="camerasTitle">
             <div class="card__head">
@@ -69,6 +78,10 @@
                                         {
                                             <div class="person-cell__meta">@camera.Location</div>
                                         }
+                                        @if (camera.Latitude is { } latitude && camera.Longitude is { } longitude)
+                                        {
+                                            <div class="person-cell__meta mono">@latitude.ToString("0.0000", inv), @longitude.ToString("0.0000", inv)</div>
+                                        }
                                     </td>
                                     <td>
                                         <span class="mono">@camera.Source</span>
@@ -80,6 +93,10 @@
                                     </td>
                                     <td>
                                         <span class="badge @Badge(camera.Status)">@camera.Status</span>
+                                        @if (camera.Monitored)
+                                        {
+                                            <span class="badge badge-neutral" title="Vision watches this camera all the time.">monitored</span>
+                                        }
                                         @if (!string.IsNullOrWhiteSpace(camera.LastError))
                                         {
                                             <div class="person-cell__meta">@camera.LastError</div>
@@ -136,9 +153,32 @@
                         <input class="input" asp-for="NewCamera.Location" placeholder="Optional" autocomplete="off" />
                         <span class="field-validation-error" asp-validation-for="NewCamera.Location"></span>
                     </div>
+                    <partial name="_MapPicker" model="Model.MapPicker" />
+                    <input type="hidden" asp-for="NewCamera.Latitude" />
+                    <input type="hidden" asp-for="NewCamera.Longitude" />
+                    <div class="field">
+                        <label class="field__label">
+                            <input type="checkbox" asp-for="NewCamera.Monitored" />
+                            Watch this camera all the time
+                        </label>
+                        <div class="field__hint">Vision then identifies faces in this camera without anyone opening the Live page. Off by default.</div>
+                    </div>
                     <button type="submit" class="btn btn-primary btn-block">Register camera</button>
                 </form>
             </section>
         }
     </div>
 </div>
+
+@section Head {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+}
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script src="~/js/cameras-overview-map.js" asp-append-version="true"></script>
+    @if (Model.CanChange)
+    {
+        <script src="~/js/camera-map.js" asp-append-version="true"></script>
+    }
+}

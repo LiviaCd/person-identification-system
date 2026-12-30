@@ -7,6 +7,8 @@ public interface ICameraRegistry
 {
     CameraRegistration? Find(Guid cameraId);
 
+    IReadOnlyList<CameraRegistration> All();
+
     /// <summary>Adds or replaces a camera and returns the one it replaced, if any.</summary>
     CameraRegistration? Set(CameraRegistration camera);
 

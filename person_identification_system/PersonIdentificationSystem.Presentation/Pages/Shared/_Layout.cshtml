@@ -24,6 +24,7 @@
         if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
     </script>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
 </head>
 <body>
     <a class="skip-link" href="#main">Skip to content</a>

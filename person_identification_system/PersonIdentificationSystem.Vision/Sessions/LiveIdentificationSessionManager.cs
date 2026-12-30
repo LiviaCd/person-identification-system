@@ -159,7 +159,7 @@ public sealed class LiveIdentificationSessionManager(
                     {
                         identification = Task.Run(
                             () => identifier.IdentifyAsync(
-                                frame, session.Tracker, request, session.HistoryThrottle, session.Camera, cancellationToken),
+                                frame, session.Tracker, request, session.HistoryThrottle, session.Camera, session.CameraId, cancellationToken),
                             cancellationToken);
                     }
                 }
@@ -216,6 +216,11 @@ public sealed class LiveIdentificationSessionManager(
             yield return jpeg;
         }
     }
+
+    public Guid? FindRunningSession(Guid cameraId) =>
+        _sessions.FirstOrDefault(s => s.Value.CameraId == cameraId && s.Value.IsRunning) is { Value: not null } found
+            ? found.Key
+            : null;
 
     public int StopSessionsOfCamera(Guid cameraId)
     {

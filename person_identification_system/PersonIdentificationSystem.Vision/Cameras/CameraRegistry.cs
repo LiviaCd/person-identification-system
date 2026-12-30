@@ -15,6 +15,14 @@ public sealed class CameraRegistry : ICameraRegistry
         }
     }
 
+    public IReadOnlyList<CameraRegistration> All()
+    {
+        lock (_gate)
+        {
+            return _cameras.Values.ToList();
+        }
+    }
+
     public CameraRegistration? Set(CameraRegistration camera)
     {
         lock (_gate)

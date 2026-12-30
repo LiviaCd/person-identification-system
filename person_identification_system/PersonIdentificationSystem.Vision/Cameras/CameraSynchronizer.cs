@@ -13,11 +13,15 @@ public sealed class CameraSynchronizer(ICameraRegistry registry, ILiveIdentifica
     public void Apply(CameraRegistration camera)
     {
         var previous = registry.Set(camera);
-        if (previous is not null && previous.Source != camera.Source)
+        if (previous is not null && NeedsRestart(previous, camera))
         {
             sessions.StopSessionsOfCamera(camera.Id);
         }
     }
+
+    /// <summary>A new source, or a camera no longer watched all the time, ends the sessions that exist.</summary>
+    private static bool NeedsRestart(CameraRegistration before, CameraRegistration after) =>
+        before.Source != after.Source || (before.Monitored && !after.Monitored);
 
     public void Remove(Guid cameraId)
     {
@@ -32,7 +36,7 @@ public sealed class CameraSynchronizer(ICameraRegistry registry, ILiveIdentifica
 
         foreach (var old in previous)
         {
-            if (!current.TryGetValue(old.Id, out var now) || now.Source != old.Source)
+            if (!current.TryGetValue(old.Id, out var now) || NeedsRestart(old, now))
             {
                 sessions.StopSessionsOfCamera(old.Id);
             }

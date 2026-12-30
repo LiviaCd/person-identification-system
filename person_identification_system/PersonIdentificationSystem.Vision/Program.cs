@@ -26,6 +26,8 @@ builder.Services.AddSingleton<ILiveIdentificationSessionManager, LiveIdentificat
 builder.Services.AddSingleton<TrackIdentifier>();
 builder.Services.AddSingleton<ICameraRegistry, CameraRegistry>();
 builder.Services.AddSingleton<CameraSynchronizer>();
+builder.Services.AddSingleton<MonitoredCameraStarter>();
+builder.Services.AddHostedService<CameraMonitor>();
 
 builder.Services.AddHttpClient<IFaceIdentifier, HttpFaceIdentifier>(client => client.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddHttpClient(nameof(HttpPersonDirectory), client => client.Timeout = TimeSpan.FromSeconds(5));

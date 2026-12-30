@@ -25,6 +25,14 @@ public sealed class Camera : Entity
 
     public string? LastError { get; private set; }
 
+    /// <summary>Where the camera stands, picked on the map. Both are set, or neither.</summary>
+    public double? Latitude { get; internal set; }
+
+    public double? Longitude { get; internal set; }
+
+    /// <summary>Whether Vision watches this camera all the time, without anyone opening the Live page.</summary>
+    public bool Monitored { get; internal set; }
+
     public DateTimeOffset CreatedAtUtc { get; internal set; }
 
     public DateTimeOffset StatusChangedAtUtc { get; internal set; }
@@ -43,10 +51,10 @@ public sealed class Camera : Entity
     }
 
     /// <summary>
-    /// Changes the name and location. A new source needs <paramref name="kind"/> and
+    /// Changes the name, location and position (the position is replaced: none clears it). A new source needs <paramref name="kind"/> and
     /// <paramref name="address"/> together, and sets the camera offline until it is checked again.
     /// </summary>
-    public void Edit(string name, string? location, CameraKind? kind, string? address, DateTimeOffset nowUtc)
+    public void Edit(string name, string? location, CameraKind? kind, string? address, DateTimeOffset nowUtc, bool? monitored = null, double? latitude = null, double? longitude = null)
     {
         if ((kind is null) != (address is null))
         {
@@ -55,10 +63,14 @@ public sealed class Camera : Entity
 
         var newName = CameraRules.Name(name);
         var newLocation = CameraRules.Location(location);
+        var (newLatitude, newLongitude) = CameraRules.Position(latitude, longitude);
         var newAddress = kind is { } newKind ? CameraRules.Address(newKind, address) : null;
 
         Name = newName;
         Location = newLocation;
+        Monitored = monitored ?? Monitored;
+        Latitude = newLatitude;
+        Longitude = newLongitude;
 
         if (kind is { } sourceKind && (sourceKind != Kind || newAddress != Address))
         {

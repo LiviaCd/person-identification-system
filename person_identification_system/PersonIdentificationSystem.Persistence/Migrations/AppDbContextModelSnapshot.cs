@@ -45,9 +45,18 @@ namespace PersonIdentificationSystem.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision");
+
                     b.Property<string>("Location")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<bool>("Monitored")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -127,6 +136,9 @@ namespace PersonIdentificationSystem.Persistence.Migrations
                     b.Property<string>("Camera")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("CameraId")
+                        .HasColumnType("uuid");
 
                     b.Property<double?>("Confidence")
                         .HasColumnType("double precision");

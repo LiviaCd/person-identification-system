@@ -13,6 +13,9 @@ public sealed class CameraBuilder
     private CameraKind? _kind;
     private string? _address;
     private string? _location;
+    private bool _monitored;
+    private double? _latitude;
+    private double? _longitude;
 
     private CameraBuilder(string? name) => _name = name;
 
@@ -39,10 +42,25 @@ public sealed class CameraBuilder
         return this;
     }
 
+    public CameraBuilder AtCoordinates(double? latitude, double? longitude)
+    {
+        _latitude = latitude;
+        _longitude = longitude;
+        return this;
+    }
+
+    public CameraBuilder Monitored(bool monitored = true)
+    {
+        _monitored = monitored;
+        return this;
+    }
+
     public Camera Build(DateTimeOffset nowUtc)
     {
         var name = CameraRules.Name(_name);
         var kind = _kind ?? throw new DomainException("A camera requires a source.");
+
+        var (latitude, longitude) = CameraRules.Position(_latitude, _longitude);
 
         return new Camera
         {
@@ -50,6 +68,9 @@ public sealed class CameraBuilder
             Kind = kind,
             Address = CameraRules.Address(kind, _address),
             Location = CameraRules.Location(_location),
+            Monitored = _monitored,
+            Latitude = latitude,
+            Longitude = longitude,
             CreatedAtUtc = nowUtc,
             StatusChangedAtUtc = nowUtc,
         };

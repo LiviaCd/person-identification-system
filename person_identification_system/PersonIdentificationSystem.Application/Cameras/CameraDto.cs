@@ -10,7 +10,10 @@ public sealed record CameraDto(
     string Source,
     bool HasCredentials,
     string? Location,
+    double? Latitude,
+    double? Longitude,
     CameraStatus Status,
+    bool Monitored,
     string? LastError,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset StatusChangedAtUtc)
@@ -22,7 +25,10 @@ public sealed record CameraDto(
         camera.Label,
         camera.HasCredentials,
         camera.Location,
+        camera.Latitude,
+        camera.Longitude,
         camera.Status,
+        camera.Monitored,
         camera.LastError,
         camera.CreatedAtUtc,
         camera.StatusChangedAtUtc);

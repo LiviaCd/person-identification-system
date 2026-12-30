@@ -18,7 +18,7 @@ public sealed class UpdateCameraCommandHandler(
         var camera = await cameras.GetByIdAsync(request.CameraId, cancellationToken)
             ?? throw new CameraNotFoundException(request.CameraId);
 
-        camera.Edit(request.Name, request.Location, request.Kind, string.IsNullOrWhiteSpace(request.Address) ? null : request.Address, clock.UtcNow);
+        camera.Edit(request.Name, request.Location, request.Kind, string.IsNullOrWhiteSpace(request.Address) ? null : request.Address, clock.UtcNow, request.Monitored, request.Latitude, request.Longitude);
 
         if (await cameras.NameExistsAsync(camera.Name, camera.Id, cancellationToken))
         {

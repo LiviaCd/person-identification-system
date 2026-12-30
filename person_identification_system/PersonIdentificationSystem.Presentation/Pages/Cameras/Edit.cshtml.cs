@@ -31,7 +31,15 @@ public sealed class EditModel(ISender sender) : PageModel
             return NotFound();
         }
 
-        Input = new EditCameraInput { Name = Camera.Name, Location = Camera.Location, Kind = Camera.Kind };
+        Input = new EditCameraInput
+        {
+            Name = Camera.Name,
+            Location = Camera.Location,
+            Kind = Camera.Kind,
+            Monitored = Camera.Monitored,
+            Latitude = CoordinateInput.Format(Camera.Latitude),
+            Longitude = CoordinateInput.Format(Camera.Longitude),
+        };
         return Page();
     }
 
@@ -42,6 +50,13 @@ public sealed class EditModel(ISender sender) : PageModel
             return Forbid();
         }
 
+        var validPosition = CoordinateInput.TryParse(Input.Latitude, out var latitude)
+            & CoordinateInput.TryParse(Input.Longitude, out var longitude);
+        if (!validPosition)
+        {
+            ModelState.AddModelError(string.Empty, "The position on the map is not valid. Pick it again.");
+        }
+
         if (ModelState.IsValid)
         {
             // An empty address keeps the source the camera has now.
@@ -49,7 +64,7 @@ public sealed class EditModel(ISender sender) : PageModel
             try
             {
                 await sender.Send(
-                    new UpdateCameraCommand(id, Input.Name, Input.Location, newSource ? Input.Kind : null, newSource ? Input.Address : null),
+                    new UpdateCameraCommand(id, Input.Name, Input.Location, newSource ? Input.Kind : null, newSource ? Input.Address : null, Input.Monitored, latitude, longitude),
                     cancellationToken);
                 return RedirectToPage("/Cameras/Index");
             }
@@ -72,6 +87,13 @@ public sealed class EditModel(ISender sender) : PageModel
 
         return await LoadAsync(id, cancellationToken) ? Page() : NotFound();
     }
+
+    public MapPickerModel MapPicker => MapPickerModel.For(
+        "Input_Latitude",
+        "Input_Longitude",
+        CoordinateInput.TryParse(Input.Latitude, out var lat) ? lat : null,
+        CoordinateInput.TryParse(Input.Longitude, out var lon) ? lon : null,
+        []);
 
     private async Task<bool> LoadAsync(Guid id, CancellationToken cancellationToken)
     {
@@ -98,5 +120,12 @@ public sealed class EditModel(ISender sender) : PageModel
 
         [StringLength(500)]
         public string? Address { get; set; }
+
+        public bool Monitored { get; set; }
+
+        /// <summary>Filled by the map. Text, so it is read with the invariant culture.</summary>
+        public string? Latitude { get; set; }
+
+        public string? Longitude { get; set; }
     }
 }

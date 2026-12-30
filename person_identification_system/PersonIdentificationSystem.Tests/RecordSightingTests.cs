@@ -63,6 +63,21 @@ public sealed class RecordSightingTests : IDisposable
     }
 
     [Fact]
+    public async Task TheCameraIdOfASightingIsSavedWithTheHistoryRow()
+    {
+        var person = Person.Register("Ada", null, Now);
+        _db.Add(person);
+        await _db.SaveChangesAsync();
+        var cameraId = Guid.NewGuid();
+
+        await Record(new SightingRecorded(Guid.NewGuid(), person.Id, 0.8, Now, "Entrance", cameraId));
+
+        var attempt = await _db.IdentificationAttempts.SingleAsync();
+        Assert.Equal(cameraId, attempt.CameraId);
+        Assert.Equal("Entrance", attempt.Camera);
+    }
+
+    [Fact]
     public async Task ASightingOfADeletedPersonIsIgnored()
     {
         await Record(new SightingRecorded(Guid.NewGuid(), Guid.NewGuid(), 0.8, Now, "camera 0"));

@@ -19,6 +19,9 @@ public sealed class CameraConfiguration : IEntityTypeConfiguration<Camera>
         builder.Property(c => c.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(c => c.LastError).HasMaxLength(300);
 
+        builder.Property(c => c.Latitude);
+        builder.Property(c => c.Longitude);
+
         builder.Ignore(c => c.Label);
         builder.Ignore(c => c.HasCredentials);
 

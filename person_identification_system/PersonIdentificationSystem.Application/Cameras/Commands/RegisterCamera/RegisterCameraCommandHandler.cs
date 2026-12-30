@@ -18,6 +18,8 @@ public sealed class RegisterCameraCommandHandler(
         var camera = CameraBuilder.Named(request.Name)
             .From(request.Kind, request.Address)
             .At(request.Location)
+            .Monitored(request.Monitored)
+            .AtCoordinates(request.Latitude, request.Longitude)
             .Build(clock.UtcNow);
 
         if (await cameras.NameExistsAsync(camera.Name, null, cancellationToken))

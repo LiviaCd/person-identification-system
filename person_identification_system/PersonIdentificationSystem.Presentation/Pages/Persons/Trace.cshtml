@@ -59,6 +59,27 @@
     {
         <p class="page__subtitle">@stopCount stop(s) in @Model.Trace.Sessions.Count visit(s).</p>
 
+        @if (Model.HasMapStops)
+        {
+            <section class="card" aria-labelledby="mapTitle">
+                <h2 class="card__title" id="mapTitle">Map</h2>
+                <div class="map-picker map-picker--tall" data-trace-map data-stops="@Model.MapJson" role="application" aria-labelledby="mapTitle"></div>
+                <p class="field__hint">
+                    The numbers follow the order of the sightings; click a pin for the times. A line joins the stops of one visit.
+                    @if (Model.CamerasWithoutPosition.Count > 0)
+                    {
+                        <text>Not on the map, because the camera has no position: @string.Join(", ", Model.CamerasWithoutPosition).</text>
+                    }
+                </p>
+            </section>
+        }
+        else
+        {
+            <div class="alert alert-warning" role="status">
+                No stop can be placed on a map: pick the position of the cameras on the <a class="link-accent" asp-page="/Cameras/Index">Cameras</a> page.
+            </div>
+        }
+
         @for (var i = 0; i < Model.Trace.Sessions.Count; i++)
         {
             var session = Model.Trace.Sessions[i];
@@ -114,3 +135,12 @@
         </section>
     }
 </div>
+
+@section Head {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+}
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script src="~/js/trace-map.js" asp-append-version="true"></script>
+}

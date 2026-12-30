@@ -72,7 +72,7 @@ public sealed class IdentificationWorkflow(
         else if (await personRepository.GetByIdAsync(personId, cancellationToken) is { } person)
         {
             identificationAttemptRepository.Add(
-                IdentificationAttempt.Matched(personId, sighting.Confidence, sighting.At, sighting.Id, sighting.Camera));
+                IdentificationAttempt.Matched(personId, sighting.Confidence, sighting.At, sighting.Id, sighting.Camera, sighting.CameraId));
             await events.NotifyAsync(
                 new PersonIdentified(personId, person.FullName, sighting.Confidence, sighting.At, "Live video", sighting.Camera),
                 cancellationToken);

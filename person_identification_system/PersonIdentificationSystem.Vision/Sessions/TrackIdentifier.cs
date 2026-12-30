@@ -19,6 +19,7 @@ public sealed class TrackIdentifier(
         FaceTracker.IdentificationRequest request,
         AttemptLogThrottle throttle,
         string camera,
+        Guid? cameraId,
         CancellationToken cancellationToken)
     {
         FaceMatch match;
@@ -51,7 +52,7 @@ public sealed class TrackIdentifier(
         // Record what the track now says, unless this result is still waiting for confirmation.
         if (request.Track.PersonId == personId && throttle.ShouldLog(personId, now))
         {
-            sightings.Add(new SightingRecorded(Guid.NewGuid(), personId, match.Confidence, now, camera));
+            sightings.Add(new SightingRecorded(Guid.NewGuid(), personId, match.Confidence, now, camera, cameraId));
         }
     }
 }

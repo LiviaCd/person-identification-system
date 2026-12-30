@@ -193,6 +193,7 @@ public sealed class VisionCameraTests
             return 1;
         }
 
+        public Guid? FindRunningSession(Guid cameraId) => throw new NotSupportedException();
         public Guid StartSession(string videoSource, Guid? cameraId = null, string? label = null) => throw new NotSupportedException();
         public LiveSessionSnapshot? GetSnapshot(Guid sessionId) => throw new NotSupportedException();
         public byte[]? GetLatestFrame(Guid sessionId) => throw new NotSupportedException();

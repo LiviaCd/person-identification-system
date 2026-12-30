@@ -48,8 +48,27 @@
                 <div class="field__hint" id="addressHint">Leave empty to keep the source. A user name and password go in the URL, like http://user:password@192.168.1.17:8080/video, and are never shown again. A new source sets the camera offline until it is checked, and stops its live sessions.</div>
                 <span class="field-validation-error" asp-validation-for="Input.Address"></span>
             </div>
+            <partial name="_MapPicker" model="Model.MapPicker" />
+            <input type="hidden" asp-for="Input.Latitude" />
+            <input type="hidden" asp-for="Input.Longitude" />
+            <div class="field">
+                <label class="field__label">
+                    <input type="checkbox" asp-for="Input.Monitored" />
+                    Watch this camera all the time
+                </label>
+                <div class="field__hint">Vision then identifies faces in this camera without anyone opening the Live page. Turning it off stops the running session.</div>
+            </div>
             <button type="submit" class="btn btn-primary">Save</button>
             <a class="btn btn-secondary" asp-page="/Cameras/Index">Cancel</a>
         </form>
     </section>
 </div>
+
+@section Head {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+}
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script src="~/js/camera-map.js" asp-append-version="true"></script>
+}

@@ -39,12 +39,19 @@ public sealed class IndexModel(ISender sender) : PageModel
             return Forbid();
         }
 
+        var validPosition = CoordinateInput.TryParse(NewCamera.Latitude, out var latitude)
+            & CoordinateInput.TryParse(NewCamera.Longitude, out var longitude);
+        if (!validPosition)
+        {
+            ModelState.AddModelError(string.Empty, "The position on the map is not valid. Pick it again.");
+        }
+
         if (ModelState.IsValid)
         {
             try
             {
                 await sender.Send(
-                    new RegisterCameraCommand(NewCamera.Name, NewCamera.Kind, NewCamera.Address, NewCamera.Location),
+                    new RegisterCameraCommand(NewCamera.Name, NewCamera.Kind, NewCamera.Address, NewCamera.Location, NewCamera.Monitored, latitude, longitude),
                     cancellationToken);
                 SuccessMessage = $"\"{NewCamera.Name.Trim()}\" was registered. Check it to see if it can be reached.";
                 return RedirectToPage();
@@ -117,6 +124,29 @@ public sealed class IndexModel(ISender sender) : PageModel
         return RedirectToPage();
     }
 
+    /// <summary>The cameras that have a position, as the overview map reads them (JSON).</summary>
+    public string OverviewJson => System.Text.Json.JsonSerializer.Serialize(
+        Cameras
+            .Where(c => c.Latitude is not null && c.Longitude is not null)
+            .Select(c => new
+            {
+                name = c.Name,
+                status = c.Status.ToString(),
+                monitored = c.Monitored,
+                latitude = c.Latitude,
+                longitude = c.Longitude,
+                editUrl = CanChange ? Url.Page("/Cameras/Edit", new { id = c.Id }) : null,
+            }));
+
+    public bool HasPositions => Cameras.Any(c => c.Latitude is not null && c.Longitude is not null);
+
+    public MapPickerModel MapPicker => MapPickerModel.For(
+        "NewCamera_Latitude",
+        "NewCamera_Longitude",
+        CoordinateInput.TryParse(NewCamera.Latitude, out var lat) ? lat : null,
+        CoordinateInput.TryParse(NewCamera.Longitude, out var lon) ? lon : null,
+        Cameras.Select(c => (c.Latitude, c.Longitude)));
+
     private async Task LoadAsync(CancellationToken cancellationToken) =>
         Cameras = await sender.Send(new ListCamerasQuery(), cancellationToken);
 
@@ -132,5 +162,12 @@ public sealed class IndexModel(ISender sender) : PageModel
 
         [StringLength(200)]
         public string? Location { get; set; }
+
+        public bool Monitored { get; set; }
+
+        /// <summary>Filled by the map. Text, so it is read with the invariant culture.</summary>
+        public string? Latitude { get; set; }
+
+        public string? Longitude { get; set; }
     }
 }

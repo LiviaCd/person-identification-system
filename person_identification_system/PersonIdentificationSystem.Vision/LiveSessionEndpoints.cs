@@ -20,6 +20,12 @@ public static class LiveSessionEndpoints
                     return Results.Problem(title: "Vision does not know this camera.", statusCode: StatusCodes.Status404NotFound);
                 }
 
+                // A camera is opened once: a second viewer joins the session that is already running.
+                if (manager.FindRunningSession(cameraId) is { } running)
+                {
+                    return Results.Created($"/api/live-sessions/{running}/snapshot", new { sessionId = running });
+                }
+
                 source = camera.Source;
                 label = camera.Name;
             }
@@ -36,7 +42,10 @@ public static class LiveSessionEndpoints
             }
             catch (VideoSourceNotAvailableException ex)
             {
-                return Results.Problem(title: ex.Message, statusCode: StatusCodes.Status400BadRequest);
+                // The message holds the source. For a registered camera that may be a password nobody typed here.
+                return Results.Problem(
+                    title: request.CameraId is null ? ex.Message : "Vision could not open this camera.",
+                    statusCode: StatusCodes.Status400BadRequest);
             }
         });
 

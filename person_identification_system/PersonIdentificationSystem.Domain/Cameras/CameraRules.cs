@@ -32,6 +32,32 @@ internal static class CameraRules
         return clean.Length <= MaxLocation ? clean : throw new DomainException($"A location has at most {MaxLocation} characters.");
     }
 
+    /// <summary>A position is both coordinates or neither, on the globe.</summary>
+    public static (double? Latitude, double? Longitude) Position(double? latitude, double? longitude)
+    {
+        if (latitude is null && longitude is null)
+        {
+            return (null, null);
+        }
+
+        if (latitude is not { } lat || longitude is not { } lon)
+        {
+            throw new DomainException("A position needs both a latitude and a longitude.");
+        }
+
+        if (!double.IsFinite(lat) || lat is < -90 or > 90)
+        {
+            throw new DomainException("The latitude is between -90 and 90.");
+        }
+
+        if (!double.IsFinite(lon) || lon is < -180 or > 180)
+        {
+            throw new DomainException("The longitude is between -180 and 180.");
+        }
+
+        return (lat, lon);
+    }
+
     /// <summary>Checks the address with the strategy of the camera kind and returns it in its normal form.</summary>
     public static string Address(CameraKind kind, string? address)
     {

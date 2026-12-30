@@ -137,4 +137,38 @@ public sealed class CameraDomainTests
     [Fact]
     public void A_kind_without_an_address_is_refused() =>
         Assert.Throws<DomainException>(() => Rtsp().Edit("Entrance", null, CameraKind.Rtsp, null, Now));
+
+    // Position
+
+    [Fact]
+    public void A_camera_keeps_the_position_picked_on_the_map()
+    {
+        var camera = CameraBuilder.Named("Entrance").Webcam(0).AtCoordinates(47.0105, 28.8638).Build(Now);
+
+        Assert.Equal(47.0105, camera.Latitude);
+        Assert.Equal(28.8638, camera.Longitude);
+    }
+
+    [Theory]
+    [InlineData(47.0, null)]
+    [InlineData(null, 28.0)]
+    [InlineData(91.0, 28.0)]
+    [InlineData(-91.0, 28.0)]
+    [InlineData(47.0, 181.0)]
+    [InlineData(double.NaN, 28.0)]
+    public void A_position_with_one_coordinate_or_off_the_globe_is_refused(double? latitude, double? longitude) =>
+        Assert.Throws<DomainException>(() => CameraBuilder.Named("Entrance").Webcam(0).AtCoordinates(latitude, longitude).Build(Now));
+
+    [Fact]
+    public void Editing_replaces_the_position_and_no_coordinates_clears_it()
+    {
+        var camera = CameraBuilder.Named("Entrance").Webcam(0).AtCoordinates(47.0, 28.0).Build(Now);
+
+        camera.Edit("Entrance", null, null, null, Now, latitude: 46.5, longitude: 27.5);
+        Assert.Equal((46.5, 27.5), (camera.Latitude, camera.Longitude));
+
+        camera.Edit("Entrance", null, null, null, Now);
+        Assert.Null(camera.Latitude);
+        Assert.Null(camera.Longitude);
+    }
 }
