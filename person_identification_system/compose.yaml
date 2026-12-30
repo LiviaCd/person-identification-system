@@ -1,5 +1,24 @@
-# Needs RABBITMQ_PASSWORD, ALERTS_API_KEY, RECOGNITION_API_KEY and VISION_API_KEY, for example in a .env file next to this one.
+# Needs POSTGRES_PASSWORD, RABBITMQ_PASSWORD, ALERTS_API_KEY, RECOGNITION_API_KEY and VISION_API_KEY, for example in a .env file next to this one.
 services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: pid
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
+      POSTGRES_DB: pid_dashboard
+    ports:
+      # This machine only, for running the services from the IDE. 5433, because a PostgreSQL
+      # installed on Windows usually holds 5432.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pid -d pid_dashboard"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
   rabbitmq:
     image: rabbitmq:4-management
     environment:
@@ -27,14 +46,14 @@ services:
     ports:
       - "127.0.0.1:8081:8080"
     environment:
-      ConnectionStrings__Default: "Data Source=/app/data/alerts.db"
+      ConnectionStrings__Default: "Host=postgres;Database=pid_alerts;Username=pid;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
       RabbitMq__Host: rabbitmq
       RabbitMq__UserName: pid
       RabbitMq__Password: "${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}"
       Alerts__ApiKey: "${ALERTS_API_KEY:?Set ALERTS_API_KEY}"
-    volumes:
-      - alerts-data:/app/data
     depends_on:
+      postgres:
+        condition: service_healthy
       rabbitmq:
         condition: service_healthy
 
@@ -46,10 +65,11 @@ services:
     ports:
       - "127.0.0.1:8082:8080"
     environment:
-      ConnectionStrings__Default: "Data Source=/app/data/recognition.db"
+      ConnectionStrings__Default: "Host=postgres;Database=pid_recognition;Username=pid;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
       Recognition__ApiKey: "${RECOGNITION_API_KEY:?Set RECOGNITION_API_KEY}"
-    volumes:
-      - recognition-data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   vision:
     build:
@@ -81,7 +101,7 @@ services:
       - "8080:8080"
     environment:
       ASPNETCORE_HTTP_PORTS: "8080"
-      ConnectionStrings__Default: "Data Source=/app/data/person_identification.db"
+      ConnectionStrings__Default: "Host=postgres;Database=pid_dashboard;Username=pid;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
       # Creates the first administrator when there are no accounts. Set ADMIN_PASSWORD outside git.
       Auth__AdminPassword: "${ADMIN_PASSWORD:-}"
       RabbitMq__Host: rabbitmq
@@ -94,16 +114,14 @@ services:
       Vision__ApiKey: "${VISION_API_KEY:?Set VISION_API_KEY}"
       Alerts__Url: "http://alerts:8080"
       Alerts__ApiKey: "${ALERTS_API_KEY:?Set ALERTS_API_KEY}"
-    volumes:
-      - dashboard-data:/app/data
     depends_on:
+      postgres:
+        condition: service_healthy
       rabbitmq:
         condition: service_healthy
       recognition:
         condition: service_started
 
 volumes:
-  dashboard-data:
-  alerts-data:
-  recognition-data:
+  postgres-data:
   rabbitmq-data:

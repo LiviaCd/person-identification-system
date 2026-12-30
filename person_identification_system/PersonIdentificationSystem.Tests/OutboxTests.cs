@@ -17,7 +17,7 @@ public sealed class OutboxTests : IDisposable
     {
         _connection.Open();
         _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
-        _db.Database.Migrate();
+        _db.Database.EnsureCreated();
     }
 
     public void Dispose()

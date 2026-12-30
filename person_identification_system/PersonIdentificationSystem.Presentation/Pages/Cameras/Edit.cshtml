@@ -1,0 +1,55 @@
+@page "{id:guid}"
+@using PersonIdentificationSystem.Domain.Cameras
+@model PersonIdentificationSystem.Presentation.Pages.Cameras.EditModel
+@{
+    ViewData["Title"] = "Edit " + Model.Camera.Name;
+}
+
+<div class="page">
+    <nav class="crumbs" aria-label="Breadcrumb">
+        <a class="link-accent" asp-page="/Cameras/Index">Cameras</a>
+        <span aria-hidden="true">/</span>
+        <span>@Model.Camera.Name</span>
+    </nav>
+
+    <div class="page__header">
+        <div>
+            <h1 class="page__title">Edit camera</h1>
+            <p class="page__subtitle">Now: <span class="mono">@Model.Camera.Source</span> (@Model.Camera.Kind)@(Model.Camera.HasCredentials ? ", with a saved user name and password" : "")</p>
+        </div>
+    </div>
+
+    <section class="card" aria-labelledby="editTitle">
+        <h2 class="card__title" id="editTitle">Details</h2>
+        <form method="post" novalidate>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+            <div class="field">
+                <label class="field__label" asp-for="Input.Name">Name</label>
+                <input class="input" asp-for="Input.Name" autocomplete="off" autofocus />
+                <span class="field-validation-error" asp-validation-for="Input.Name"></span>
+            </div>
+            <div class="field">
+                <label class="field__label" asp-for="Input.Location">Location</label>
+                <input class="input" asp-for="Input.Location" autocomplete="off" />
+                <span class="field-validation-error" asp-validation-for="Input.Location"></span>
+            </div>
+            <div class="field">
+                <label class="field__label" asp-for="Input.Kind">New source kind</label>
+                <select class="input" asp-for="Input.Kind">
+                    <option value="@CameraKind.Webcam">Webcam (device number)</option>
+                    <option value="@CameraKind.Rtsp">RTSP stream</option>
+                    <option value="@CameraKind.HttpStream">HTTP stream</option>
+                    <option value="@CameraKind.VideoFile">Video file on the server</option>
+                </select>
+            </div>
+            <div class="field">
+                <label class="field__label" asp-for="Input.Address">New address</label>
+                <input class="input" asp-for="Input.Address" autocomplete="off" spellcheck="false" aria-describedby="addressHint" />
+                <div class="field__hint" id="addressHint">Leave empty to keep the source. A user name and password go in the URL, like http://user:password@192.168.1.17:8080/video, and are never shown again. A new source sets the camera offline until it is checked, and stops its live sessions.</div>
+                <span class="field-validation-error" asp-validation-for="Input.Address"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Save</button>
+            <a class="btn btn-secondary" asp-page="/Cameras/Index">Cancel</a>
+        </form>
+    </section>
+</div>

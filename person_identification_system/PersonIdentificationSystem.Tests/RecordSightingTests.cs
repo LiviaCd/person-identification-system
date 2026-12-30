@@ -23,7 +23,7 @@ public sealed class RecordSightingTests : IDisposable
     {
         _connection.Open();
         _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
-        _db.Database.Migrate();
+        _db.Database.EnsureCreated();
         _workflow = new IdentificationWorkflow(
             new PersonRepository(_db), new IdentificationAttemptRepository(_db), new UnitOfWork(_db), null!, _events);
     }

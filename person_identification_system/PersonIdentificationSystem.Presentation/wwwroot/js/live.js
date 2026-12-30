@@ -23,10 +23,13 @@
 
   const eventsEmpty = document.getElementById('liveEventsEmpty');
   const eventsList = document.getElementById('liveEvents');
-  const presetButtons = document.querySelectorAll('[data-source]');
+  const presetButtons = document.querySelectorAll('[data-source], [data-camera-id]');
 
   // Confidence at which a face counts as a match; the server sends it so the page never repeats the number.
   const matchThreshold = Number.parseFloat(resultList.dataset.threshold);
+
+  // A registered camera chosen with a chip; typing in the box goes back to a plain source.
+  let selectedCameraId = null;
 
   let sessionId = null;
   let pollHandle = null;
@@ -337,7 +340,7 @@
       const response = await fetch('/api/live-sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ videoSource: sourceInput.value.trim() }),
+        body: JSON.stringify(selectedCameraId ? { cameraId: selectedCameraId } : { videoSource: sourceInput.value.trim() }),
       });
 
       if (!response.ok) {
@@ -359,9 +362,14 @@
 
   presetButtons.forEach((button) => {
     button.addEventListener('click', () => {
-      sourceInput.value = button.dataset.source;
+      selectedCameraId = button.dataset.cameraId ?? null;
+      sourceInput.value = selectedCameraId ? button.dataset.cameraName : button.dataset.source;
       sourceInput.focus();
     });
+  });
+
+  sourceInput.addEventListener('input', () => {
+    selectedCameraId = null;
   });
 
   stopBtn.addEventListener('click', async () => {

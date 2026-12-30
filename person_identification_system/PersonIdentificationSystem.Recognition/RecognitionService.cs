@@ -58,19 +58,6 @@ public sealed class RecognitionService(
         await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>Adds the templates not already here, so it is safe to repeat.</summary>
-    public async Task ImportAsync(IReadOnlyList<ImportedTemplate> imported, CancellationToken cancellationToken)
-    {
-        var personIds = imported.Select(t => t.PersonId).Distinct().ToList();
-        var known = (await templates.GetByPersonsAsync(personIds, cancellationToken)).Select(t => t.Id).ToHashSet();
-        foreach (var t in imported.Where(t => !known.Contains(t.Id)))
-        {
-            templates.Add(FaceTemplate.Restore(t.Id, t.PersonId, t.Embedding, t.CreatedAtUtc, t.Thumbnail));
-        }
-
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-    }
-
     private async Task<FaceMatch> MatchAsync(float[] embedding, CancellationToken cancellationToken)
     {
         var match = FaceMatcher.FindBestMatch(

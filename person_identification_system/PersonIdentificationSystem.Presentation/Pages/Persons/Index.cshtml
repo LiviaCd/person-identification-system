@@ -24,16 +24,38 @@
             <div class="card__head">
                 <div>
                     <h2 class="card__title" id="personsTitle">All persons</h2>
-                    <div class="card__sub">@Model.Result.TotalCount enrolled</div>
+                    <div class="card__sub">@Model.Result.TotalCount @(string.IsNullOrWhiteSpace(Model.Search) ? "enrolled" : "found")</div>
                 </div>
             </div>
+
+            <form method="get" class="trace-filter" role="search">
+                <div class="field">
+                    <label class="field__label" for="q">Search by name</label>
+                    <input class="input" id="q" name="q" type="search" maxlength="100" autocomplete="off" value="@Model.Search" />
+                </div>
+                <div class="field">
+                    <button type="submit" class="btn btn-primary">Search</button>
+                    @if (!string.IsNullOrWhiteSpace(Model.Search))
+                    {
+                        <a class="btn btn-secondary" asp-page="/Persons/Index">Clear</a>
+                    }
+                </div>
+            </form>
 
             @if (Model.Result.Items.Count == 0)
             {
                 <div class="empty-state">
                     <svg class="empty-state__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-3A3.5 3.5 0 0 0 6 17.5V19M11 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 8v4M20 10h-4" /></svg>
-                    <div class="empty-state__title">No one is registered yet</div>
-                    <p>Fill in a name and a photo in the form to register the first one.</p>
+                    @if (string.IsNullOrWhiteSpace(Model.Search))
+                    {
+                        <div class="empty-state__title">No one is registered yet</div>
+                        <p>Fill in a name and a photo in the form to register the first one.</p>
+                    }
+                    else
+                    {
+                        <div class="empty-state__title">No person matches &ldquo;@Model.Search&rdquo;</div>
+                        <p>Check the spelling or search for part of the name.</p>
+                    }
                 </div>
             }
             else
@@ -97,11 +119,11 @@
                         <div class="pagination__controls">
                             @if (Model.Result.Page > 1)
                             {
-                                <a class="btn btn-secondary btn-sm" asp-page="/Persons/Index" asp-route-page="@(Model.Result.Page - 1)">Previous</a>
+                                <a class="btn btn-secondary btn-sm" asp-page="/Persons/Index" asp-route-page="@(Model.Result.Page - 1)" asp-route-q="@Model.Search">Previous</a>
                             }
                             @if (Model.Result.Page < Model.Result.TotalPages)
                             {
-                                <a class="btn btn-secondary btn-sm" asp-page="/Persons/Index" asp-route-page="@(Model.Result.Page + 1)">Next</a>
+                                <a class="btn btn-secondary btn-sm" asp-page="/Persons/Index" asp-route-page="@(Model.Result.Page + 1)" asp-route-q="@Model.Search">Next</a>
                             }
                         </div>
                     </nav>

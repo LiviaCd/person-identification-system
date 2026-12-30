@@ -1,3 +1,5 @@
+using PersonIdentificationSystem.Vision.Cameras;
+
 namespace PersonIdentificationSystem.Vision;
 
 public static class LiveSessionEndpoints
@@ -6,11 +8,30 @@ public static class LiveSessionEndpoints
     {
         var group = app.MapGroup("/api/live-sessions");
 
-        group.MapPost("/", (StartLiveSessionRequest request, ILiveIdentificationSessionManager manager) =>
+        group.MapPost("/", (StartLiveSessionRequest request, ILiveIdentificationSessionManager manager, ICameraRegistry cameras) =>
         {
+            var source = request.VideoSource;
+            string? label = null;
+
+            if (request.CameraId is { } cameraId)
+            {
+                if (cameras.Find(cameraId) is not { } camera)
+                {
+                    return Results.Problem(title: "Vision does not know this camera.", statusCode: StatusCodes.Status404NotFound);
+                }
+
+                source = camera.Source;
+                label = camera.Name;
+            }
+
+            if (string.IsNullOrWhiteSpace(source))
+            {
+                return Results.Problem(title: "Give a video source or a camera.", statusCode: StatusCodes.Status400BadRequest);
+            }
+
             try
             {
-                var sessionId = manager.StartSession(request.VideoSource);
+                var sessionId = manager.StartSession(source, request.CameraId, label);
                 return Results.Created($"/api/live-sessions/{sessionId}/snapshot", new { sessionId });
             }
             catch (VideoSourceNotAvailableException ex)

@@ -12,7 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddRazorPages(options =>
 {
-    foreach (var folder in new[] { "/Persons", "/Identify", "/Live", "/History" })
+    foreach (var folder in new[] { "/Persons", "/Identify", "/Live", "/History", "/Trace", "/Cameras" })
     {
         options.Conventions.AuthorizeFolder(folder, Policies.Biometrics);
     }
@@ -74,6 +74,7 @@ app.MapRazorPages()
    .WithStaticAssets();
 
 app.MapPersonEndpoints();
+app.MapCameraEndpoints();
 app.MapIdentificationEndpoints();
 app.MapLiveEndpoints();
 app.MapInternalEndpoints();

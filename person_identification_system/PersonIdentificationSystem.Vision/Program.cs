@@ -4,6 +4,8 @@ using PersonIdentificationSystem.Contracts.Vision;
 using PersonIdentificationSystem.Inference;
 using PersonIdentificationSystem.Inference.Patterns.Creational.Singleton;
 using PersonIdentificationSystem.Vision;
+using PersonIdentificationSystem.Vision.Cameras;
+using PersonIdentificationSystem.Vision.Sessions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,6 +24,8 @@ builder.Services.AddSingleton<IFaceLocator, FaceAiSharpFaceRecognitionService>()
 builder.Services.AddSingleton<IVideoFrameSourceFactory, OpenCvVideoFrameSourceFactory>();
 builder.Services.AddSingleton<ILiveIdentificationSessionManager, LiveIdentificationSessionManager>();
 builder.Services.AddSingleton<TrackIdentifier>();
+builder.Services.AddSingleton<ICameraRegistry, CameraRegistry>();
+builder.Services.AddSingleton<CameraSynchronizer>();
 
 builder.Services.AddHttpClient<IFaceIdentifier, HttpFaceIdentifier>(client => client.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddHttpClient(nameof(HttpPersonDirectory), client => client.Timeout = TimeSpan.FromSeconds(5));
@@ -47,5 +51,6 @@ app.Use(async (context, next) =>
 });
 
 app.MapLiveSessionEndpoints();
+app.MapCameraEndpoints();
 
 app.Run();

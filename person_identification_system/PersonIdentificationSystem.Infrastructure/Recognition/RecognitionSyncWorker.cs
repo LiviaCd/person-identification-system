@@ -8,8 +8,7 @@ using PersonIdentificationSystem.Contracts.Recognition;
 namespace PersonIdentificationSystem.Infrastructure.Recognition;
 
 /// <summary>
-/// Brings Recognition up to date: first copies the templates still in the old table, then delivers
-/// the saved deletions. Both are retried until they succeed.
+/// Brings Recognition up to date by delivering the saved deletions. They are retried until they succeed.
 /// </summary>
 public sealed class RecognitionSyncWorker(
     IServiceScopeFactory scopes,
@@ -18,7 +17,6 @@ public sealed class RecognitionSyncWorker(
 {
     private static readonly TimeSpan IdleDelay = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(5);
-    private const int ImportBatch = 50;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -28,7 +26,6 @@ public sealed class RecognitionSyncWorker(
             return;
         }
 
-        var imported = false;
         while (!stoppingToken.IsCancellationRequested)
         {
             try
@@ -36,12 +33,6 @@ public sealed class RecognitionSyncWorker(
                 using (var scope = scopes.CreateScope())
                 {
                     var recognition = scope.ServiceProvider.GetRequiredService<HttpRecognitionService>();
-                    if (!imported)
-                    {
-                        await ImportAsync(scope.ServiceProvider, recognition, stoppingToken);
-                        imported = true;
-                    }
-
                     await DeliverDeletionsAsync(scope.ServiceProvider, recognition, stoppingToken);
                 }
 
@@ -52,20 +43,6 @@ public sealed class RecognitionSyncWorker(
                 logger.LogWarning("Could not update Recognition, trying again: {Error}", ex.Message);
                 await Task.Delay(RetryDelay, stoppingToken);
             }
-        }
-    }
-
-    private async Task ImportAsync(IServiceProvider services, HttpRecognitionService recognition, CancellationToken cancellationToken)
-    {
-        var templates = await services.GetRequiredService<ILegacyTemplateSource>().ReadAsync(cancellationToken);
-        foreach (var batch in templates.Chunk(ImportBatch))
-        {
-            await recognition.ImportAsync(batch, cancellationToken);
-        }
-
-        if (templates.Count > 0)
-        {
-            logger.LogInformation("Recognition has the {Count} template(s) from the old table", templates.Count);
         }
     }
 

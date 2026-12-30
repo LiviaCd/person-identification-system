@@ -7,6 +7,8 @@ using PersonIdentificationSystem.Contracts.Recognition;
 using PersonIdentificationSystem.Infrastructure.Recognition;
 using PersonIdentificationSystem.Infrastructure.Common;
 using PersonIdentificationSystem.Infrastructure.Video;
+using PersonIdentificationSystem.Application.Cameras;
+using PersonIdentificationSystem.Infrastructure.Patterns.Structural.Adapter;
 
 namespace PersonIdentificationSystem.Infrastructure;
 
@@ -25,10 +27,17 @@ public static class DependencyInjection
         services.AddHostedService<RabbitMqAlertPublisher>();
         services.AddHostedService<SightingConsumer>();
 
+        services.AddTransient<ICameraProbe, TcpCameraProbe>();
+        services.AddTransient<ICameraProbe, FileCameraProbe>();
+        services.AddHttpClient<HttpCameraProbe>(client => client.Timeout = TimeSpan.FromSeconds(10));
+        services.AddTransient<ICameraProbe>(provider => provider.GetRequiredService<HttpCameraProbe>());
+
         services.Configure<VisionOptions>(configuration.GetSection("Vision"));
         // No overall timeout: the video preview is one response that lasts as long as it is watched.
         services.AddHttpClient(nameof(VisionOptions), client => client.Timeout = Timeout.InfiniteTimeSpan)
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(5) });
+        services.AddHttpClient<IVisionCameraClient, HttpVisionCameraClient>(client => client.Timeout = TimeSpan.FromSeconds(5));
+        services.AddHostedService<CameraSyncWorker>();
         services.AddHttpClient<IAlertFeed, HttpAlertFeed>(client => client.Timeout = TimeSpan.FromSeconds(5));
 
         return services;

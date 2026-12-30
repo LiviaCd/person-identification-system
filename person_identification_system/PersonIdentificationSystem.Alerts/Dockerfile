@@ -9,8 +9,6 @@ RUN dotnet publish "PersonIdentificationSystem.Alerts/PersonIdentificationSystem
 
 FROM mcr.microsoft.com/dotnet/aspnet:9.0
 WORKDIR /app
-# SQLite database folder, writable by the non-root user also when a volume is mounted on it.
-RUN mkdir -p /app/data && chown $APP_UID /app/data
 COPY --from=build /app/publish .
 USER $APP_UID
 EXPOSE 8080

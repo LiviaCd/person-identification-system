@@ -1,0 +1,102 @@
+using System.ComponentModel.DataAnnotations;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using PersonIdentificationSystem.Application.Cameras;
+using PersonIdentificationSystem.Application.Cameras.Commands.UpdateCamera;
+using PersonIdentificationSystem.Application.Cameras.Queries.GetCameraById;
+using PersonIdentificationSystem.Domain.Cameras;
+using PersonIdentificationSystem.Domain.Exceptions;
+using PersonIdentificationSystem.Domain.Users;
+using ValidationException = PersonIdentificationSystem.Application.Common.Exceptions.ValidationException;
+
+namespace PersonIdentificationSystem.Presentation.Pages.Cameras;
+
+public sealed class EditModel(ISender sender) : PageModel
+{
+    public CameraDto Camera { get; private set; } = null!;
+
+    [BindProperty]
+    public EditCameraInput Input { get; set; } = new();
+
+    public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken cancellationToken)
+    {
+        if (!User.IsInRole(nameof(UserRole.Administrator)))
+        {
+            return Forbid();
+        }
+
+        if (!await LoadAsync(id, cancellationToken))
+        {
+            return NotFound();
+        }
+
+        Input = new EditCameraInput { Name = Camera.Name, Location = Camera.Location, Kind = Camera.Kind };
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostAsync(Guid id, CancellationToken cancellationToken)
+    {
+        if (!User.IsInRole(nameof(UserRole.Administrator)))
+        {
+            return Forbid();
+        }
+
+        if (ModelState.IsValid)
+        {
+            // An empty address keeps the source the camera has now.
+            var newSource = !string.IsNullOrWhiteSpace(Input.Address);
+            try
+            {
+                await sender.Send(
+                    new UpdateCameraCommand(id, Input.Name, Input.Location, newSource ? Input.Kind : null, newSource ? Input.Address : null),
+                    cancellationToken);
+                return RedirectToPage("/Cameras/Index");
+            }
+            catch (CameraNotFoundException)
+            {
+                return NotFound();
+            }
+            catch (DomainException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+            }
+            catch (ValidationException ex)
+            {
+                foreach (var message in ex.Errors.SelectMany(e => e.Value))
+                {
+                    ModelState.AddModelError(string.Empty, message);
+                }
+            }
+        }
+
+        return await LoadAsync(id, cancellationToken) ? Page() : NotFound();
+    }
+
+    private async Task<bool> LoadAsync(Guid id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            Camera = await sender.Send(new GetCameraByIdQuery(id), cancellationToken);
+            return true;
+        }
+        catch (CameraNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    public sealed class EditCameraInput
+    {
+        [Required(ErrorMessage = "A name is required."), StringLength(100)]
+        public string Name { get; set; } = string.Empty;
+
+        [StringLength(200)]
+        public string? Location { get; set; }
+
+        public CameraKind Kind { get; set; }
+
+        [StringLength(500)]
+        public string? Address { get; set; }
+    }
+}

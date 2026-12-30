@@ -1,0 +1,98 @@
+@page
+@model PersonIdentificationSystem.Presentation.Pages.Trace.IndexModel
+@{
+    ViewData["Title"] = "Trace";
+}
+
+<div class="page">
+    <div class="page__header">
+        <div>
+            <h1 class="page__title">Trace</h1>
+            <p class="page__subtitle">Choose a person to see where the cameras saw them and when.</p>
+        </div>
+    </div>
+
+    <form method="get" class="trace-filter card" role="search">
+        <div class="field">
+            <label class="field__label" for="q">Search by name</label>
+            <input class="input" id="q" name="q" type="search" maxlength="100" autocomplete="off" value="@Model.Search" />
+        </div>
+        <div class="field">
+            <button type="submit" class="btn btn-primary">Search</button>
+            @if (!string.IsNullOrWhiteSpace(Model.Search))
+            {
+                <a class="btn btn-secondary" asp-page="/Trace/Index">Clear</a>
+            }
+        </div>
+    </form>
+
+    @if (Model.Result.Items.Count == 0)
+    {
+        <div class="card">
+            <div class="empty-state">
+                @if (string.IsNullOrWhiteSpace(Model.Search))
+                {
+                    <div class="empty-state__title">No persons yet</div>
+                    <p>Register a person on the <a class="link-accent" asp-page="/Persons/Index">Persons</a> page first.</p>
+                }
+                else
+                {
+                    <div class="empty-state__title">No person matches &ldquo;@Model.Search&rdquo;</div>
+                    <p>Check the spelling or search for part of the name.</p>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data">
+                <thead>
+                    <tr>
+                        <th>Person</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var person in Model.Result.Items)
+                    {
+                        <tr>
+                            <td class="cell-primary">
+                                <a asp-page="/Persons/Trace" asp-route-id="@person.Id" class="person-cell">
+                                    <partial name="_PersonAvatar" model="person" />
+                                    <span class="person-cell__text">
+                                        <span class="person-cell__name">@person.FullName</span>
+                                        @if (!string.IsNullOrWhiteSpace(person.ExternalReference))
+                                        {
+                                            <span class="person-cell__meta">Ref <span class="mono">@person.ExternalReference</span></span>
+                                        }
+                                    </span>
+                                </a>
+                            </td>
+                            <td class="cell-actions">
+                                <a class="btn btn-secondary btn-sm" asp-page="/Persons/Trace" asp-route-id="@person.Id">Show trace</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.Result.TotalPages > 1)
+        {
+            <nav class="pagination" aria-label="Pages of persons">
+                <span>Page @Model.Result.Page of @Model.Result.TotalPages</span>
+                <div class="pagination__controls">
+                    @if (Model.Result.Page > 1)
+                    {
+                        <a class="btn btn-secondary btn-sm" asp-page="/Trace/Index" asp-route-page="@(Model.Result.Page - 1)" asp-route-q="@Model.Search">Previous</a>
+                    }
+                    @if (Model.Result.Page < Model.Result.TotalPages)
+                    {
+                        <a class="btn btn-secondary btn-sm" asp-page="/Trace/Index" asp-route-page="@(Model.Result.Page + 1)" asp-route-q="@Model.Search">Next</a>
+                    }
+                </div>
+            </nav>
+        }
+    }
+</div>

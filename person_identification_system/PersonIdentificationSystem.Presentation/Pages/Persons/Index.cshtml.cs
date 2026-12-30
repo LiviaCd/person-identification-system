@@ -24,6 +24,9 @@ public sealed class IndexModel(ISender sender) : PageModel
     [BindProperty]
     public IFormFile? Photo { get; set; }
 
+    [BindProperty(SupportsGet = true, Name = "q")]
+    public string? Search { get; set; }
+
     public PagedResult<PersonDto> Result { get; private set; } = new([], 0, 1, PageSize);
 
     [TempData]
@@ -34,7 +37,7 @@ public sealed class IndexModel(ISender sender) : PageModel
 
     public async Task OnGetAsync(int page = 1, CancellationToken cancellationToken = default)
     {
-        Result = await sender.Send(new ListPersonsQuery(page, PageSize), cancellationToken);
+        Result = await sender.Send(new ListPersonsQuery(page, PageSize, Search), cancellationToken);
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)

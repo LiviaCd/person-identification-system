@@ -49,7 +49,5 @@ RUN dotnet publish "./PersonIdentificationSystem.Presentation.csproj" -c $BUILD_
 # This stage is used in production or when running from VS in regular mode (Default when not using the Debug configuration)
 FROM base AS final
 WORKDIR /app
-# SQLite database folder. Created as the "app" user so a volume mounted here stays writable.
-RUN mkdir -p /app/data
 COPY --from=publish /app/publish .
 ENTRYPOINT ["dotnet", "PersonIdentificationSystem.Presentation.dll"]

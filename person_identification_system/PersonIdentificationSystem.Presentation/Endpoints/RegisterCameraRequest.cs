@@ -1,0 +1,5 @@
+using PersonIdentificationSystem.Domain.Cameras;
+
+namespace PersonIdentificationSystem.Presentation.Endpoints;
+
+public sealed record RegisterCameraRequest(string Name, CameraKind Kind, string Address, string? Location);

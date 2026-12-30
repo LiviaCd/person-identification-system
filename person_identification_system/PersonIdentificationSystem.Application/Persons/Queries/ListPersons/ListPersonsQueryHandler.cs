@@ -12,8 +12,8 @@ public sealed class ListPersonsQueryHandler(IPersonRepository personRepository, 
     {
         var skip = (request.Page - 1) * request.PageSize;
 
-        var persons = await personRepository.GetPageAsync(skip, request.PageSize, cancellationToken);
-        var totalCount = await personRepository.CountAsync(cancellationToken);
+        var persons = await personRepository.GetPageAsync(skip, request.PageSize, request.Search, cancellationToken);
+        var totalCount = await personRepository.CountAsync(request.Search, cancellationToken);
 
         Dictionary<Guid, int>? faceCounts = null;
         try

@@ -16,8 +16,13 @@ if (string.IsNullOrWhiteSpace(apiKey))
     throw new InvalidOperationException("Set Recognition:ApiKey. This service holds biometric data.");
 }
 
-builder.Services.AddDbContext<RecognitionDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("Default") ?? "Data Source=recognition.db"));
+var connectionString = builder.Configuration.GetConnectionString("Default");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("Set ConnectionStrings:Default to the PostgreSQL database of this service.");
+}
+
+builder.Services.AddDbContext<RecognitionDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<RecognitionDbContext>());
 builder.Services.AddScoped<IFaceTemplateRepository, FaceTemplateRepository>();
 builder.Services.AddSingleton(TimeProvider.System);

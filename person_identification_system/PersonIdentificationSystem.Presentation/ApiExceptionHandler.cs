@@ -17,6 +17,7 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
         {
             ValidationException => (StatusCodes.Status400BadRequest, "One or more validation errors occurred."),
             PersonNotFoundException => (StatusCodes.Status404NotFound, exception.Message),
+            CameraNotFoundException => (StatusCodes.Status404NotFound, exception.Message),
             FaceNotDetectedException => (StatusCodes.Status422UnprocessableEntity, exception.Message),
             DomainException => (StatusCodes.Status400BadRequest, exception.Message),
             RecognitionUnavailableException => (StatusCodes.Status503ServiceUnavailable, exception.Message),

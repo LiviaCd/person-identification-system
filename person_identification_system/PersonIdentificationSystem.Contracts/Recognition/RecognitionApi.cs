@@ -7,7 +7,6 @@ public static class RecognitionApi
     public const string IdentifyFrame = "/api/identify/frame";
     public const string IdentifyPhoto = "/api/identify/photo";
     public const string QueryFaces = "/api/faces/query";
-    public const string ImportFaces = "/api/faces/import";
 
     public static string Person(Guid personId) => $"/api/persons/{personId}";
 

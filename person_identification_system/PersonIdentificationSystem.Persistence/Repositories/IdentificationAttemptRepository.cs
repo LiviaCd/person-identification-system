@@ -31,4 +31,18 @@ public sealed class IdentificationAttemptRepository(AppDbContext dbContext) : II
             .Where(a => a.AttemptedAtUtc >= sinceUtc)
             .OrderBy(a => a.AttemptedAtUtc)
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<IdentificationAttempt>> GetCameraMatchesAsync(
+        Guid personId,
+        DateTimeOffset fromUtc,
+        DateTimeOffset toUtc,
+        CancellationToken cancellationToken) =>
+        await dbContext.IdentificationAttempts
+            .AsNoTracking()
+            .Where(a => a.MatchedPersonId == personId
+                && a.Camera != null
+                && a.AttemptedAtUtc >= fromUtc
+                && a.AttemptedAtUtc <= toUtc)
+            .OrderBy(a => a.AttemptedAtUtc)
+            .ToListAsync(cancellationToken);
 }

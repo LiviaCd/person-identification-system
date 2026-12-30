@@ -116,7 +116,11 @@ public sealed class IdentificationActivityTests
 
         public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult(false);
 
-    public Task<int> CountAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<int> CountAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<IdentificationAttempt>> GetCameraMatchesAsync(
+            Guid personId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
 
         public Task<IReadOnlyList<IdentificationAttempt>> GetSinceAsync(DateTimeOffset sinceUtc, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<IdentificationAttempt>>(

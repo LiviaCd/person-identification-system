@@ -35,6 +35,10 @@
                     <div class="chips" role="group" aria-label="Quick sources">
                         <button type="button" class="chip" data-source="0">Default webcam</button>
                         <button type="button" class="chip" data-source="1">Second camera</button>
+                        @foreach (var camera in Model.Cameras)
+                        {
+                            <button type="button" class="chip" data-camera-id="@camera.Id" data-camera-name="@camera.Name" title="@camera.Source">@camera.Name</button>
+                        }
                     </div>
                     <p class="field__hint" id="sourceHint">A camera number, an RTSP or HTTP address, or a video file path on the server.</p>
                 </div>

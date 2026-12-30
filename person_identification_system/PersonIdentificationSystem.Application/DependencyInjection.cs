@@ -7,6 +7,7 @@ using PersonIdentificationSystem.Application.Identification;
 using PersonIdentificationSystem.Application.Patterns.Behavioral.Observer;
 using PersonIdentificationSystem.Application.Patterns.Behavioral.Strategy;
 using PersonIdentificationSystem.Contracts.Alerts;
+using PersonIdentificationSystem.Domain.Tracing;
 
 namespace PersonIdentificationSystem.Application;
 
@@ -26,6 +27,7 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(applicationAssembly);
 
         services.AddScoped<IdentificationWorkflow>();
+        services.AddSingleton<ICameraTravelTimes, UnrestrictedCameraTravelTimes>();
 
         // Module boundaries. Extracting a module means replacing its registration with a client.
         services.AddScoped<IActiveCaseProvider, ActiveCaseProvider>();
@@ -34,6 +36,10 @@ public static class DependencyInjection
         services.AddScoped<IIdentificationObserver, IdentificationLogObserver>();
         services.AddScoped<IdentificationSubject>();
         services.AddScoped<IIdentificationEventPublisher>(provider => provider.GetRequiredService<IdentificationSubject>());
+
+        services.AddScoped<ICameraObserver, CameraLogObserver>();
+        services.AddScoped<ICameraObserver, VisionCameraObserver>();
+        services.AddScoped<ICameraEventPublisher, CameraSubject>();
 
         services.AddSingleton<IAlertViewStrategy, FullAccessAlertView>();
         services.AddSingleton<IAlertViewStrategy, MissingPersonsAlertView>();

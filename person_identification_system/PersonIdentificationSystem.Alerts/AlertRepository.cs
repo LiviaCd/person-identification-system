@@ -13,6 +13,7 @@ public sealed class AlertRepository(AlertsDbContext db)
     public async Task RecordAsync(AlertSighting sighting, CancellationToken cancellationToken)
     {
         var person = sighting.Person;
+        var at = ToDatabaseTime(person.At);
         foreach (var activeCase in sighting.Cases)
         {
             var alert = await db.Alerts
@@ -21,15 +22,15 @@ public sealed class AlertRepository(AlertsDbContext db)
                 .FirstOrDefaultAsync(cancellationToken);
 
             // The broker may deliver a message twice: the same moment is not a new sighting.
-            if (alert?.LastSeenAt == person.At)
+            if (alert?.LastSeenAt == at)
             {
                 continue;
             }
 
-            if (alert is not null && person.At - alert.LastSeenAt < SameAlert)
+            if (alert is not null && at - alert.LastSeenAt < SameAlert)
             {
                 alert.Confidence = Math.Max(alert.Confidence, person.Confidence);
-                alert.LastSeenAt = person.At;
+                alert.LastSeenAt = at;
                 alert.Sightings++;
                 continue;
             }
@@ -44,13 +45,23 @@ public sealed class AlertRepository(AlertsDbContext db)
                 Confidence = person.Confidence,
                 Source = person.Source,
                 Camera = person.Camera,
-                FirstSeenAt = person.At,
-                LastSeenAt = person.At,
+                FirstSeenAt = at,
+                LastSeenAt = at,
                 Sightings = 1,
             });
         }
 
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// PostgreSQL keeps UTC times to the microsecond, finer ticks are dropped. Doing the same here
+    /// keeps a redelivered message equal to the alert it already created.
+    /// </summary>
+    private static DateTimeOffset ToDatabaseTime(DateTimeOffset time)
+    {
+        var utc = time.UtcDateTime;
+        return new DateTimeOffset(utc.Ticks - utc.Ticks % 10, TimeSpan.Zero);
     }
 
     public Task DeletePersonAsync(Guid personId, CancellationToken cancellationToken) =>

@@ -31,7 +31,7 @@ public sealed class FaceTemplateConfiguration : IEntityTypeConfiguration<FaceTem
                     (a, b) => a!.SequenceEqual(b!),
                     v => v.Aggregate(0, (hash, value) => HashCode.Combine(hash, value)),
                     v => v.ToArray()))
-            .HasColumnType("TEXT")
+            .HasColumnType("text")
             .IsRequired();
     }
 

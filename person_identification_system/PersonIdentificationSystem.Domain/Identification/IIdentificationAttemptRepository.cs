@@ -12,4 +12,11 @@ public interface IIdentificationAttemptRepository
 
     /// <summary>All attempts made at or after the given moment, oldest first.</summary>
     Task<IReadOnlyList<IdentificationAttempt>> GetSinceAsync(DateTimeOffset sinceUtc, CancellationToken cancellationToken);
+
+    /// <summary>Matched attempts of one person made by a camera between two moments, oldest first.</summary>
+    Task<IReadOnlyList<IdentificationAttempt>> GetCameraMatchesAsync(
+        Guid personId,
+        DateTimeOffset fromUtc,
+        DateTimeOffset toUtc,
+        CancellationToken cancellationToken);
 }

@@ -9,7 +9,10 @@ namespace PersonIdentificationSystem.Vision.Sessions;
 public interface ILiveIdentificationSessionManager
 {
     /// <summary>Opens <paramref name="videoSource"/> and starts identifying in the background. Throws if the source cannot be opened.</summary>
-    Guid StartSession(string videoSource);
+    Guid StartSession(string videoSource, Guid? cameraId = null, string? label = null);
+
+    /// <summary>Stops every session that was opened from this camera and returns how many there were.</summary>
+    int StopSessionsOfCamera(Guid cameraId);
 
     /// <summary>The latest frame and identification result for a session, or null if the id is unknown.</summary>
     LiveSessionSnapshot? GetSnapshot(Guid sessionId);

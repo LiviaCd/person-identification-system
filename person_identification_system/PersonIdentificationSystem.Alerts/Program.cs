@@ -11,8 +11,13 @@ if (string.IsNullOrWhiteSpace(apiKey))
     throw new InvalidOperationException("Set Alerts:ApiKey. The alerts hold names, so they are not served without one.");
 }
 
-builder.Services.AddDbContext<AlertsDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("Default") ?? "Data Source=alerts.db"));
+var connectionString = builder.Configuration.GetConnectionString("Default");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("Set ConnectionStrings:Default to the PostgreSQL database of this service.");
+}
+
+builder.Services.AddDbContext<AlertsDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddScoped<AlertRepository>();
 builder.Services.AddHostedService<AlertConsumer>();
 

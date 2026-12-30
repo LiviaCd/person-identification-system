@@ -1593,3 +1593,47 @@ a.sighting__name:hover { text-decoration: underline; }
 @media (max-width: 640px) {
   .case-form { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Person trace */
+.trace-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+.trace-filter .field { margin-bottom: 0; }
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.timeline__item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 90px 1fr auto;
+  gap: var(--space-md);
+  align-items: baseline;
+  padding: 8px 0 8px 22px;
+  border-left: 2px solid var(--color-hairline-strong);
+}
+.timeline__item::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 14px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  border: 2px solid var(--color-surface-1);
+}
+.timeline__camera { color: var(--color-ink); font-weight: 600; }
+.timeline__time,
+.timeline__confidence { color: var(--color-ink-subtle); font-size: 13px; }
+
+.card--flush > .trace-filter {
+  padding: var(--space-md) var(--space-lg);
+  border-top: 1px solid var(--color-hairline);
+}

@@ -30,12 +30,12 @@ public sealed class LiveIdentificationSessionManager(
 
     private readonly ConcurrentDictionary<Guid, Session> _sessions = new();
 
-    public Guid StartSession(string videoSource)
+    public Guid StartSession(string videoSource, Guid? cameraId = null, string? label = null)
     {
         var frameSource = frameSourceFactory.Open(videoSource);
 
         var sessionId = Guid.NewGuid();
-        var session = new Session(frameSource, new CancellationTokenSource(), DateTimeOffset.UtcNow, new FaceTracker(logger), CameraLabel.From(videoSource));
+        var session = new Session(frameSource, new CancellationTokenSource(), DateTimeOffset.UtcNow, new FaceTracker(logger), label ?? CameraLabel.From(videoSource), cameraId);
         _sessions[sessionId] = session;
 
         session.LoopTask = Task.Run(() => RunSessionAsync(sessionId, session));
@@ -217,6 +217,20 @@ public sealed class LiveIdentificationSessionManager(
         }
     }
 
+    public int StopSessionsOfCamera(Guid cameraId)
+    {
+        var stopped = 0;
+        foreach (var (sessionId, session) in _sessions.ToList())
+        {
+            if (session.CameraId == cameraId && StopSession(sessionId))
+            {
+                stopped++;
+            }
+        }
+
+        return stopped;
+    }
+
     public bool StopSession(Guid sessionId)
     {
         if (!_sessions.TryRemove(sessionId, out var session))
@@ -246,7 +260,7 @@ public sealed class LiveIdentificationSessionManager(
 
     private sealed record CapturedFrame(RawImageFrame Raw, DateTimeOffset CapturedAtUtc);
 
-    private sealed class Session(IVideoFrameSource frameSource, CancellationTokenSource cts, DateTimeOffset startedAtUtc, FaceTracker tracker, string camera)
+    private sealed class Session(IVideoFrameSource frameSource, CancellationTokenSource cts, DateTimeOffset startedAtUtc, FaceTracker tracker, string camera, Guid? cameraId)
     {
         private volatile TaskCompletionSource<byte[]?> _nextFrame = NewFrameSignal();
 
@@ -274,6 +288,8 @@ public sealed class LiveIdentificationSessionManager(
         public FaceTracker Tracker { get; } = tracker;
 
         public string Camera { get; } = camera;
+
+        public Guid? CameraId { get; } = cameraId;
 
         public AttemptLogThrottle HistoryThrottle { get; } = new(HistoryInterval);
 

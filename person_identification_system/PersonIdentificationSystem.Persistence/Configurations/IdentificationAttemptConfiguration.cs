@@ -20,6 +20,11 @@ public sealed class IdentificationAttemptConfiguration : IEntityTypeConfiguratio
         builder.Property(a => a.AttemptedAtUtc)
             .IsRequired();
 
+        builder.Property(a => a.Camera)
+            .HasMaxLength(200);
+
         builder.HasIndex(a => a.AttemptedAtUtc);
+
+        builder.HasIndex(a => new { a.MatchedPersonId, a.AttemptedAtUtc });
     }
 }

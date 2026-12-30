@@ -37,6 +37,7 @@
             </div>
         </div>
         <div class="page__actions">
+            <a class="btn btn-secondary" asp-page="/Persons/Trace" asp-route-id="@Model.Person.Id">Trace</a>
             <form method="post" asp-page-handler="Delete" data-confirm="Remove @Model.Person.FullName and all enrolled faces? This cannot be undone.">
                 <button type="submit" class="btn btn-danger">Delete person</button>
             </form>

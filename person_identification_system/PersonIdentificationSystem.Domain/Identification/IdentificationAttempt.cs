@@ -17,16 +17,21 @@ public sealed class IdentificationAttempt : Entity
 
     public DateTimeOffset AttemptedAtUtc { get; private set; }
 
+    /// <summary>The camera that saw the face; null for a photo upload.</summary>
+    public string? Camera { get; private set; }
+
     private IdentificationAttempt(
         Guid? matchedPersonId,
         double? confidence,
         IdentificationOutcome outcome,
-        DateTimeOffset attemptedAtUtc)
+        DateTimeOffset attemptedAtUtc,
+        string? camera = null)
     {
         MatchedPersonId = matchedPersonId;
         Confidence = confidence;
         Outcome = outcome;
         AttemptedAtUtc = attemptedAtUtc;
+        Camera = camera;
     }
 
     /// <summary>Required by EF Core materialization.</summary>
@@ -34,8 +39,8 @@ public sealed class IdentificationAttempt : Entity
     {
     }
 
-    public static IdentificationAttempt Matched(Guid personId, double confidence, DateTimeOffset nowUtc, Guid? id = null) =>
-        new(personId, confidence, IdentificationOutcome.Matched, nowUtc) { Id = id ?? Guid.NewGuid() };
+    public static IdentificationAttempt Matched(Guid personId, double confidence, DateTimeOffset nowUtc, Guid? id = null, string? camera = null) =>
+        new(personId, confidence, IdentificationOutcome.Matched, nowUtc, camera) { Id = id ?? Guid.NewGuid() };
 
     public static IdentificationAttempt NoMatch(double? bestConfidence, DateTimeOffset nowUtc, Guid? id = null) =>
         new(null, bestConfidence, IdentificationOutcome.NoMatch, nowUtc) { Id = id ?? Guid.NewGuid() };

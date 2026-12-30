@@ -23,9 +23,6 @@ public sealed class HttpRecognitionService(HttpClient http, IOptions<Recognition
     public async Task RemovePersonAsync(Guid personId, CancellationToken cancellationToken) =>
         await SendAsync<object>(HttpMethod.Delete, RecognitionApi.Person(personId), null, cancellationToken);
 
-    public async Task ImportAsync(IReadOnlyList<ImportedTemplate> templates, CancellationToken cancellationToken) =>
-        await SendAsync<object>(HttpMethod.Post, RecognitionApi.ImportFaces, JsonContent.Create(templates), cancellationToken);
-
     private static async Task<HttpContent> CopyAsync(Stream photo, CancellationToken cancellationToken)
     {
         var copy = new MemoryStream();
