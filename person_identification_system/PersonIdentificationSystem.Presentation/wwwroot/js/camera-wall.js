@@ -7,14 +7,41 @@
   if (!wall) return;
 
   const FRAME_PAUSE_MS = 150;
-  const SNAPSHOT_MS = 2000;
+  const SNAPSHOT_MS = 200;
   const RETRY_MS = 10000;
+  const MAX_LEAD_SECONDS = 0.25;
+  const STILL_SPEED = 0.03; // frame sizes per second; slower is treated as detector jitter
 
   const grid = wall.querySelector('[data-grid]');
+
+  const faceState = (face) => {
+    if (face.isPending) return { tone: 'pending', label: face.isLowQuality ? 'Need a clearer view' : 'Identifying…' };
+    if (face.isMatch) return { tone: 'match', label: face.fullName };
+    if (face.similarTo) return { tone: 'no-match', label: `Looks like ${face.similarTo}` };
+    return { tone: 'no-match', label: 'Unknown' };
+  };
+
+  // The video is ahead of the detection, so each box is drawn where the face should be by now.
+  const createFaceBox = (face, leadSeconds) => {
+    const { tone, label } = faceState(face);
+    const shift = (speed) => (Math.abs(speed) < STILL_SPEED ? 0 : speed * leadSeconds);
+    const box = document.createElement('div');
+    box.className = `face-box face-box--${tone}`;
+    box.style.left = `${(face.box.x + shift(face.velocity.x)) * 100}%`;
+    box.style.top = `${(face.box.y + shift(face.velocity.y)) * 100}%`;
+    box.style.width = `${face.box.width * 100}%`;
+    box.style.height = `${face.box.height * 100}%`;
+    const name = document.createElement('div');
+    name.className = 'face-box__label';
+    name.textContent = label;
+    box.append(name);
+    return box;
+  };
 
   const createTile = (element) => {
     const find = (selector) => element.querySelector(selector);
     const video = find('.tile__video');
+    const overlay = find('[data-overlay]');
     const message = find('[data-message]');
     const badge = find('[data-state]');
     const faces = find('[data-faces]');
@@ -48,8 +75,23 @@
       if (state !== 'live') {
         video.hidden = true;
         faces.textContent = '';
+        overlay.replaceChildren();
       }
     };
+
+    // The picture is letterboxed inside its stage; the boxes are relative to the picture.
+    const fitOverlay = () => {
+      const { naturalWidth, naturalHeight, clientWidth, clientHeight } = video;
+      if (!naturalWidth || !clientWidth) return;
+      const scale = Math.min(clientWidth / naturalWidth, clientHeight / naturalHeight);
+      const width = naturalWidth * scale;
+      const height = naturalHeight * scale;
+      overlay.style.left = `${(clientWidth - width) / 2}px`;
+      overlay.style.top = `${(clientHeight - height) / 2}px`;
+      overlay.style.width = `${width}px`;
+      overlay.style.height = `${height}px`;
+    };
+    new ResizeObserver(fitOverlay).observe(video);
 
     const nextFrame = () => {
       clearTimeout(frameTimer);
@@ -64,6 +106,7 @@
       if (!sessionId) return;
       video.hidden = false;
       show('live');
+      fitOverlay();
       if (!enlarged) frameTimer = setTimeout(nextFrame, FRAME_PAUSE_MS);
     });
     // There is no frame in the first moments of a session.
@@ -105,7 +148,10 @@
             }
             const names = snapshot.latestFaces.filter((face) => face.isMatch).map((face) => face.fullName);
             const others = snapshot.latestFaces.length - names.length;
-            faces.textContent = [...names, others ? `${others} other face(s)` : ''].filter(Boolean).join(', ');
+            const summary = [...names, others ? `${others} other face(s)` : ''].filter(Boolean).join(', ');
+            if (faces.textContent !== summary) faces.textContent = summary;
+            const leadSeconds = Math.min(snapshot.latestFacesAgeMs / 1000, MAX_LEAD_SECONDS);
+            overlay.replaceChildren(...(video.hidden ? [] : snapshot.latestFaces.map((face) => createFaceBox(face, leadSeconds))));
           }
         }
       } catch {
@@ -197,15 +243,6 @@
   applyColumns();
 
   wall.querySelector('[data-start-all]').addEventListener('click', () => tiles.forEach((tile) => tile.start()));
-  const fullscreen = wall.querySelector('[data-fullscreen]');
-  fullscreen.hidden = !document.fullscreenEnabled;
-  fullscreen.addEventListener('click', () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else wall.requestFullscreen();
-  });
-  document.addEventListener('fullscreenchange', () => {
-    fullscreen.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
-  });
 
   // Sessions this page started for cameras that are not watched all the time end with the page.
   window.addEventListener('pagehide', () => tiles.filter((tile) => !tile.monitored).forEach((tile) => tile.stop(true)));

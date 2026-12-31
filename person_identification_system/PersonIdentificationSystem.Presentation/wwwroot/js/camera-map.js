@@ -11,16 +11,6 @@
   new ResizeObserver(keepTop).observe(bar);
   keepTop();
 
-  const fullscreen = root.querySelector('[data-fullscreen]');
-  fullscreen.hidden = !document.fullscreenEnabled;
-  fullscreen.addEventListener('click', () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else root.requestFullscreen();
-  });
-  document.addEventListener('fullscreenchange', () => {
-    fullscreen.setAttribute('aria-pressed', Boolean(document.fullscreenElement));
-    fullscreen.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
-  });
 
   if (typeof L === 'undefined') {
     container.textContent = 'The map could not be loaded. The camera can still be saved without a position.';

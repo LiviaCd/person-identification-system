@@ -8,7 +8,7 @@
     <header class="wall__bar">
         <div>
             <h1 class="page__title">Camera wall</h1>
-            <p class="muted">Video from every camera. Recognized names appear under each picture.</p>
+            <p class="muted">Video from every camera. Boxes mark the faces found; recognized people are named.</p>
         </div>
         <div class="wall__actions">
             <label class="wall__columns">
@@ -22,7 +22,6 @@
                 </select>
             </label>
             <button type="button" class="btn btn-secondary" data-start-all>Start all</button>
-            <button type="button" class="btn btn-secondary" data-fullscreen>Full screen</button>
         </div>
     </header>
 
@@ -42,6 +41,7 @@
             <article class="tile" data-tile data-camera-id="@camera.Id" data-monitored="@(camera.Monitored ? "true" : "false")">
                 <div class="tile__stage">
                     <img class="tile__video" alt="Video from @camera.Name" hidden />
+                    <div class="tile__overlay" data-overlay aria-hidden="true"></div>
                     <div class="tile__message">
                         <span data-message role="status">@(camera.Monitored ? "Connecting…" : "Not watched. Start it to see the video.")</span>
                         <button type="button" class="btn btn-primary btn-sm" data-start hidden="@camera.Monitored">Start</button>

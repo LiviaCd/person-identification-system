@@ -386,16 +386,6 @@
       toggle.setAttribute('aria-pressed', !hidden);
     });
   });
-  const fullscreen = find('[data-fullscreen]');
-  fullscreen.hidden = !document.fullscreenEnabled;
-  fullscreen.addEventListener('click', () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else root.requestFullscreen();
-  });
-  document.addEventListener('fullscreenchange', () => {
-    fullscreen.setAttribute('aria-pressed', Boolean(document.fullscreenElement));
-    fullscreen.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
-  });
 
   renderMap();
   if (!stops.length) return;

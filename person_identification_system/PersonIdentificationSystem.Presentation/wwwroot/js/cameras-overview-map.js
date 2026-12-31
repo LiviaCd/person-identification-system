@@ -55,16 +55,6 @@
   find('[data-register-close]')?.addEventListener('click', () => showRegister(false));
   showRegister(root.dataset.registering === 'true');
 
-  const fullscreen = find('[data-fullscreen]');
-  fullscreen.hidden = !document.fullscreenEnabled;
-  fullscreen.addEventListener('click', () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else root.requestFullscreen();
-  });
-  document.addEventListener('fullscreenchange', () => {
-    fullscreen.setAttribute('aria-pressed', Boolean(document.fullscreenElement));
-    fullscreen.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
-  });
 
   // Status filter: the list and the pins show the same cameras.
   root.querySelectorAll('[data-status]').forEach((chip) => {
