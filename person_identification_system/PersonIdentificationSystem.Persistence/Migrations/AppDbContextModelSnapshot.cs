@@ -167,11 +167,14 @@ namespace PersonIdentificationSystem.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<byte[]>("Avatar")
-                        .HasMaxLength(32000)
+                        .HasMaxLength(256000)
                         .HasColumnType("bytea");
 
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("DateOfBirth")
+                        .HasColumnType("date");
 
                     b.Property<string>("ExternalReference")
                         .HasMaxLength(100)
@@ -181,6 +184,10 @@ namespace PersonIdentificationSystem.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Gender")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
                     b.HasKey("Id");
 

@@ -1,0 +1,17 @@
+@using PersonIdentificationSystem.Application.Persons
+@model PersonDto
+@{
+    var person = Model;
+}
+@if (person.EnrolledFaceCount is null)
+{
+    <span class="badge badge-warning">Faces unavailable</span>
+}
+else if (person.EnrolledFaceCount > 0)
+{
+    <span class="badge badge-success">Has photo</span>
+}
+else
+{
+    <span class="badge badge-warning">Needs a photo</span>
+}

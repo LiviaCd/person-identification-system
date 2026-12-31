@@ -14,6 +14,8 @@ public sealed class RegisterPersonCommandHandler(
     {
         var person = Person.Register(request.FullName, request.ExternalReference, dateTimeProvider.UtcNow);
 
+        person.ChangeDemographics(request.DateOfBirth, request.Gender);
+
         personRepository.Add(person);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

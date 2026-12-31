@@ -1,0 +1,74 @@
+@page "{id:guid}/edit"
+@using PersonIdentificationSystem.Domain.Persons
+@model PersonIdentificationSystem.Presentation.Pages.Persons.EditModel
+@{
+    ViewData["Title"] = $"Edit {Model.Person.FullName}";
+}
+
+<div class="page">
+    <div class="page__header">
+        <div>
+            <h1 class="page__title">Edit @Model.Person.FullName details</h1>
+            <a class="link-accent" asp-page="/Persons/Index" asp-route-q="@Model.Search" asp-route-p="@Model.PageNumber">&larr; Back to persons</a>
+        </div>
+        <div class="page__actions">
+            <a class="btn btn-secondary" asp-page="/Persons/Details" asp-route-id="@Model.Person.Id" asp-route-q="@Model.Search" asp-route-p="@Model.PageNumber">Details</a>
+            <a class="btn btn-secondary" asp-page="/Persons/Trace" asp-route-id="@Model.Person.Id">Trace on map</a>
+            <form method="post" asp-page-handler="Delete" asp-route-q="@Model.Search" asp-route-p="@Model.PageNumber" data-confirm="Remove @Model.Person.FullName and all enrolled faces? This cannot be undone.">
+                <button type="submit" class="btn btn-danger">Delete person</button>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.SuccessMessage is not null)
+    {
+        <div class="alert alert-success" role="status">@Model.SuccessMessage</div>
+    }
+    @if (Model.ErrorMessage is not null)
+    {
+        <div class="alert alert-danger" role="alert">@Model.ErrorMessage</div>
+    }
+
+    <div class="dossier">
+        <aside class="card dossier__id" aria-label="Identity">
+            <partial name="_PersonIdentity" model="Model" />
+        </aside>
+
+        <div class="dossier__main">
+            <section class="card" aria-labelledby="detailsTitle">
+                <h2 class="card__title person-form__title" id="detailsTitle">Personal details</h2>
+                <form method="post" class="person-form" asp-route-q="@Model.Search" asp-route-p="@Model.PageNumber">
+                    <div class="field">
+                        <label class="field__label" asp-for="FullName">Full name</label>
+                        <input class="input" asp-for="FullName" maxlength="200" autocomplete="off" required />
+                        <span class="field-validation-error" asp-validation-for="FullName"></span>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" asp-for="ExternalReference">External reference</label>
+                        <input class="input" asp-for="ExternalReference" maxlength="100" autocomplete="off" placeholder="None" />
+                        <span class="field-validation-error" asp-validation-for="ExternalReference"></span>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" asp-for="DateOfBirth">Date of birth</label>
+                        <input class="input" asp-for="DateOfBirth" type="date" min="1900-01-01" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        <span class="field-validation-error" asp-validation-for="DateOfBirth"></span>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" asp-for="Gender">Gender</label>
+                        <select class="input" asp-for="Gender">
+                            <option value="">Not specified</option>
+                            <option value="@Gender.Female">Female</option>
+                            <option value="@Gender.Male">Male</option>
+                        </select>
+                        <span class="field-validation-error" asp-validation-for="Gender"></span>
+                    </div>
+                    <div class="person-form__actions">
+                        <button type="submit" class="btn btn-primary">Save changes</button>
+                    </div>
+                </form>
+            </section>
+            <partial name="_PersonSightings" model="Model" />
+            <partial name="_PersonCases" model="Model" />
+        </div>
+    </div>
+</div>

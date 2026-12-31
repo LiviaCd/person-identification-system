@@ -20,6 +20,9 @@ public sealed class HttpRecognitionService(HttpClient http, IOptions<Recognition
         (await SendAsync<List<EnrolledFace>>(HttpMethod.Post, RecognitionApi.QueryFaces,
             JsonContent.Create(personIds), cancellationToken))!;
 
+    public async Task RemoveFaceAsync(Guid personId, Guid templateId, CancellationToken cancellationToken) =>
+        await SendAsync<object>(HttpMethod.Delete, RecognitionApi.PersonFace(personId, templateId), null, cancellationToken);
+
     public async Task RemovePersonAsync(Guid personId, CancellationToken cancellationToken) =>
         await SendAsync<object>(HttpMethod.Delete, RecognitionApi.Person(personId), null, cancellationToken);
 

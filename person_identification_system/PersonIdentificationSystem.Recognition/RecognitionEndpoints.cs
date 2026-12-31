@@ -24,6 +24,12 @@ public static class RecognitionEndpoints
         app.MapPost(RecognitionApi.QueryFaces, (Guid[] personIds, RecognitionService recognition, CancellationToken ct) =>
             recognition.GetFacesAsync(personIds, ct));
 
+        app.MapDelete("/api/persons/{personId:guid}/faces/{templateId:guid}", async (Guid personId, Guid templateId, RecognitionService recognition, CancellationToken ct) =>
+        {
+            await recognition.RemoveFaceAsync(personId, templateId, ct);
+            return Results.NoContent();
+        });
+
         app.MapDelete("/api/persons/{personId:guid}", async (Guid personId, RecognitionService recognition, CancellationToken ct) =>
         {
             await recognition.RemovePersonAsync(personId, ct);

@@ -30,7 +30,7 @@ public sealed class FaceAiSharpFaceRecognitionService : IFaceLocator, IFaceEmbed
     private const int DetectionWidth = 320;
 
     /// <summary>Side of the square face picture kept for display, and the room left around the face.</summary>
-    private const int ThumbnailSize = 96;
+    private const int MaxThumbnailSize = 480;
     private const float ThumbnailMargin = 0.35f;
 
     private readonly FaceModels _models;
@@ -122,7 +122,7 @@ public sealed class FaceAiSharpFaceRecognitionService : IFaceLocator, IFaceEmbed
         return FaceExtractionResult.Detected(embedding, thumbnail);
     }
 
-    /// <summary>A small square JPEG of the face with some room around it. Null if it cannot be made.</summary>
+    /// <summary>A square JPEG of the face with some room around it. Null if it cannot be made.</summary>
     private static byte[]? CreateThumbnail(Image<Rgb24> image, RectangleF box)
     {
         try
@@ -137,12 +137,15 @@ public sealed class FaceAiSharpFaceRecognitionService : IFaceLocator, IFaceEmbed
 
             var area = new Rectangle((int)left, (int)top, Math.Max(1, (int)side), Math.Max(1, (int)side));
 
+            // A small face is not blown up: that would add bytes without adding detail.
+            var size = Math.Min(MaxThumbnailSize, area.Width);
+
             using var crop = image.Clone(x => x
                 .Crop(area)
-                .Resize(ThumbnailSize, ThumbnailSize, KnownResamplers.Lanczos3));
+                .Resize(size, size, KnownResamplers.Lanczos3));
 
             using var output = new MemoryStream();
-            crop.SaveAsJpeg(output, new JpegEncoder { Quality = 82 });
+            crop.SaveAsJpeg(output, new JpegEncoder { Quality = 90 });
             return output.ToArray();
         }
         catch (Exception ex) when (ex is ImageProcessingException or ArgumentException or InvalidOperationException)

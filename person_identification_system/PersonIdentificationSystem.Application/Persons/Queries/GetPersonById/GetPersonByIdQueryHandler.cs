@@ -34,6 +34,8 @@ public sealed class GetPersonByIdQueryHandler(IPersonRepository personRepository
                 .OrderByDescending(f => f.EnrolledAtUtc)
                 // Before each face kept its own picture, the person's avatar was the picture of the newest face.
                 .Select((f, index) => new FaceTemplateDto(f.TemplateId, f.EnrolledAtUtc, f.Thumbnail ?? (index == 0 ? person.Avatar : null)))
-                .ToList());
+                .ToList(),
+            person.DateOfBirth,
+            person.Gender);
     }
 }

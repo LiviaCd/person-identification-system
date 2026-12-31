@@ -9,9 +9,13 @@ public sealed class Person : Entity
 
     public string? ExternalReference { get; private set; }
 
+    public DateOnly? DateOfBirth { get; private set; }
+
+    public Gender? Gender { get; private set; }
+
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
-    /// <summary>A small JPEG of the face, kept only to show who this is. Never used for recognition.</summary>
+    /// <summary>A JPEG of the face, kept only to show who this is. Never used for recognition.</summary>
     public byte[]? Avatar { get; private set; }
 
     private Person(string fullName, string? externalReference, DateTimeOffset createdAtUtc)
@@ -46,6 +50,20 @@ public sealed class Person : Entity
 
         FullName = fullName.Trim();
     }
+
+    /// <summary>An empty reference removes it.</summary>
+    public void ChangeExternalReference(string? externalReference) =>
+        ExternalReference = string.IsNullOrWhiteSpace(externalReference) ? null : externalReference.Trim();
+
+    /// <summary>Both are optional: null means not known.</summary>
+    public void ChangeDemographics(DateOnly? dateOfBirth, Gender? gender)
+    {
+        DateOfBirth = dateOfBirth;
+        Gender = gender;
+    }
+
+    /// <summary>For when the face in the picture was deleted: the next picture, or none.</summary>
+    public void ReplaceAvatar(byte[]? avatar) => Avatar = avatar is { Length: > 0 } ? avatar : null;
 
     /// <summary>Keeps the picture of the newest enrolled face. An empty one changes nothing.</summary>
     public void SetAvatar(byte[]? avatar)

@@ -21,7 +21,7 @@ public sealed class FaceTemplateConfiguration : IEntityTypeConfiguration<FaceTem
             .IsRequired();
 
         builder.Property(f => f.Thumbnail)
-            .HasMaxLength(32_000);
+            .HasMaxLength(256_000);
 
         builder.Property(f => f.Embedding)
             .HasConversion(

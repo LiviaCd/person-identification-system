@@ -27,7 +27,7 @@ public sealed class ListPersonsQueryHandler(IPersonRepository personRepository, 
         }
 
         var items = persons
-            .Select(p => new PersonDto(p.Id, p.FullName, p.ExternalReference, p.CreatedAtUtc, faceCounts?.GetValueOrDefault(p.Id), p.Avatar))
+            .Select(p => new PersonDto(p.Id, p.FullName, p.ExternalReference, p.CreatedAtUtc, faceCounts?.GetValueOrDefault(p.Id), p.Avatar, DateOfBirth: p.DateOfBirth, Gender: p.Gender))
             .ToList();
 
         return new PagedResult<PersonDto>(items, totalCount, request.Page, request.PageSize);

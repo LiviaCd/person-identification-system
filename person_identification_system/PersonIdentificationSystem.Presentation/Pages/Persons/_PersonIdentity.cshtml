@@ -1,0 +1,78 @@
+@using System.Globalization
+@using PersonIdentificationSystem.Presentation.Pages.Persons
+@model DetailsModel
+@{
+    var inv = CultureInfo.InvariantCulture;
+    var now = DateTimeOffset.UtcNow;
+    var unknown = Model.Person.EnrolledFaceCount is null;
+    var ready = Model.Person.EnrolledFaceCount > 0;
+    var activeCases = Model.Cases.Count(c => c.ValidUntilUtc is not { } until || until >= now);
+    var latest = Model.Sightings.Count > 0 ? Model.Sightings[0] : null;
+}
+@* Who this is, at the top of the left column of the details and the edit page. *@
+@{
+    var face = Model.Person.Faces?.OrderByDescending(f => f.EnrolledAtUtc).FirstOrDefault();
+    var picture = face?.Thumbnail is { Length: > 0 } thumbnail ? thumbnail : Model.Person.Avatar;
+    var source = picture is { Length: > 0 } ? $"data:image/jpeg;base64,{Convert.ToBase64String(picture)}" : null;
+}
+<div class="dossier__photo @(ready ? null : "dossier__photo--attention")">
+    @if (source is null)
+    {
+        <partial name="_PersonAvatar" model="Model.Person" />
+    }
+    else
+    {
+        <button type="button" class="dossier__zoom" data-face-zoom="@source" data-caption="@Model.Person.FullName" aria-label="Enlarge the photo">
+            <img alt="Photo of @Model.Person.FullName" src="@source" />
+        </button>
+    }
+</div>
+
+<div class="dossier__photo-actions">
+    <form method="post" asp-page-handler="Enroll" asp-route-q="@Model.Search" asp-route-p="@Model.PageNumber" enctype="multipart/form-data">
+        <label class="btn btn-secondary btn-sm photo-upload" data-autosubmit>
+            <input type="file" name="photo" accept="image/*" required aria-label="Choose a photo of the face" />
+            <span data-autosubmit-label>@(source is null ? "Upload photo" : "Change photo")</span>
+        </label>
+        <noscript><button type="submit" class="btn btn-primary btn-sm">Upload</button></noscript>
+    </form>
+    @if (ready)
+    {
+        <form method="post" asp-page-handler="DeleteFace" asp-route-q="@Model.Search" asp-route-p="@Model.PageNumber"
+              data-confirm="Delete the photo? This person can no longer be recognized. This cannot be undone.">
+            <button type="submit" class="btn btn-danger btn-sm">Delete photo</button>
+        </form>
+    }
+</div>
+
+<dialog class="face-view" aria-label="Photo">
+    <img alt="" />
+    <p></p>
+    <form method="dialog"><button type="submit" class="btn btn-secondary">Close</button></form>
+</dialog>
+
+<h2 class="dossier__name">@Model.Person.FullName</h2>
+<span class="badge badge-@(ready ? "success" : "warning")">@(unknown ? "Recognition not answering" : ready ? "Can be recognized" : "Needs a photo")</span>
+
+<dl class="dossier__facts">
+    <div>
+        <dt>Last seen</dt>
+        <dd>
+            @if (latest is null)
+            {
+                <text>Not in the last @DetailsModel.SightingDays days</text>
+            }
+            else
+            {
+                <text>@latest.Camera<br /><span class="muted">@latest.AtUtc.ToLocalTime().ToString("MMM d, HH:mm", inv)</span></text>
+            }
+        </dd>
+    </div>
+    @if (Model is not EditModel)
+    {
+        <div><dt>Date of birth</dt><dd>@(Model.Person.DateOfBirth?.ToString("MMM d, yyyy", inv) ?? "Not specified")</dd></div>
+        <div><dt>Gender</dt><dd>@(Model.Person.Gender?.ToString() ?? "Not specified")</dd></div>
+    }
+    <div><dt>Registered</dt><dd>@Model.Person.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy", inv)</dd></div>
+    <div><dt>Active cases</dt><dd><a class="link-accent" href="#cases">@activeCases</a></dd></div>
+</dl>

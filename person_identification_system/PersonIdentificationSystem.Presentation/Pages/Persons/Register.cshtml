@@ -1,0 +1,78 @@
+@page
+@using PersonIdentificationSystem.Domain.Persons
+@model PersonIdentificationSystem.Presentation.Pages.Persons.RegisterModel
+@{
+    ViewData["Title"] = "Register a person";
+}
+
+<div class="page page--register">
+    <div class="page__header">
+        <div>
+            <h1 class="page__title">Register a person</h1>
+            <a class="link-accent" asp-page="/Persons/Index">&larr; Back to persons</a>
+        </div>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="register" novalidate>
+        <section class="card register__photo" aria-labelledby="photoLabel">
+            <h2 class="card__title person-form__title" id="photoLabel">Photo of the face</h2>
+            <label class="dropzone register__drop" data-dropzone>
+                <input type="file" asp-for="Photo" accept="image/*" aria-labelledby="photoLabel" aria-describedby="photoHint" />
+                <img class="dropzone__preview" data-dropzone-preview alt="Selected photo" />
+                <svg class="dropzone__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 16V4m0 0 4 4m-4-4-4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <div class="dropzone__title" data-dropzone-title>Drop a photo or click to choose</div>
+            </label>
+            <div class="field__hint" id="photoHint">Front-facing, one face, even light. You can also add it later.</div>
+        </section>
+
+        <section class="card register__details" aria-labelledby="detailsTitle">
+            <h2 class="card__title person-form__title" id="detailsTitle">Personal details</h2>
+            <div class="person-form">
+                <div class="field">
+                    <label class="field__label" asp-for="NewPerson.FullName">Full name</label>
+                    <input class="input" asp-for="NewPerson.FullName" placeholder="e.g. Ada Lovelace" autocomplete="off" autofocus />
+                    <span class="field-validation-error" asp-validation-for="NewPerson.FullName"></span>
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="NewPerson.ExternalReference">External reference</label>
+                    <input class="input" asp-for="NewPerson.ExternalReference" placeholder="e.g. employee ID" autocomplete="off" aria-describedby="refHint" />
+                    <div class="field__hint" id="refHint">Optional. An ID from another system, to find this person later.</div>
+                    <span class="field-validation-error" asp-validation-for="NewPerson.ExternalReference"></span>
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="NewPerson.DateOfBirth">Date of birth</label>
+                    <input class="input" asp-for="NewPerson.DateOfBirth" type="date" min="1900-01-01" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    <span class="field-validation-error" asp-validation-for="NewPerson.DateOfBirth"></span>
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="NewPerson.Gender">Gender</label>
+                    <select class="input" asp-for="NewPerson.Gender">
+                        <option value="">Not specified</option>
+                        <option value="@Gender.Female">Female</option>
+                        <option value="@Gender.Male">Male</option>
+                    </select>
+                    <span class="field-validation-error" asp-validation-for="NewPerson.Gender"></span>
+                </div>
+                <div class="person-form__actions">
+                    <a class="btn btn-secondary" asp-page="/Persons/Index">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Register and enroll</button>
+                </div>
+            </div>
+        </section>
+
+        <aside class="card register__info" aria-labelledby="infoTitle">
+            <h2 class="card__title person-form__title" id="infoTitle">About registration</h2>
+            <p>Registering creates the person's record. With a photo of the face, the cameras can recognize them.</p>
+            <p>Only the full name is required. The original photo is not kept, only the numbers that describe the face and a preview picture.</p>
+
+            <h3 class="register__subtitle">Next steps</h3>
+            <ol class="register__steps">
+                <li><strong>Check the person's page.</strong> It opens after you register. If no face was found in the photo, upload another one there.</li>
+                <li><strong>Open a case</strong> if the person is missing or wanted. Their sightings then appear on the Alerts page.</li>
+                <li><strong>Follow the sightings.</strong> When a camera recognizes them, you can see where on the trace map.</li>
+            </ol>
+        </aside>
+    </form>
+</div>

@@ -6,7 +6,9 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using PersonIdentificationSystem.Application.Cases;
 using PersonIdentificationSystem.Application.Common.Exceptions;
 using PersonIdentificationSystem.Contracts.Recognition;
+using PersonIdentificationSystem.Application.Faces.Commands.DeleteFace;
 using PersonIdentificationSystem.Application.Faces.Commands.EnrollFace;
+using PersonIdentificationSystem.Application.Identification.Queries.GetPersonTrace;
 using PersonIdentificationSystem.Application.Persons;
 using PersonIdentificationSystem.Application.Persons.Commands.DeletePerson;
 using PersonIdentificationSystem.Application.Persons.Queries.GetPersonById;
@@ -16,8 +18,24 @@ using PersonIdentificationSystem.Domain.Users;
 
 namespace PersonIdentificationSystem.Presentation.Pages.Persons;
 
-public sealed class DetailsModel(ISender sender, IUserRepository users) : PageModel
+public class DetailsModel(ISender sender, IUserRepository users) : PageModel
 {
+    public const int SightingDays = 30;
+
+    private const int SightingsShown = 10;
+
+    protected ISender Sender => sender;
+
+    /// <summary>The search and the page of the list the person was opened from, to go back there.</summary>
+    [BindProperty(SupportsGet = true, Name = "q")]
+    public string? Search { get; set; }
+
+    [BindProperty(SupportsGet = true, Name = "p")]
+    public int? PageNumber { get; set; }
+
+    /// <summary>The newest places the cameras saw this person, the latest first.</summary>
+    public IReadOnlyList<TraceStopDto> Sightings { get; private set; } = [];
+
     public PersonDto Person { get; private set; } = null!;
 
     public IReadOnlyList<CaseFile> Cases { get; private set; } = [];
@@ -38,15 +56,15 @@ public sealed class DetailsModel(ISender sender, IUserRepository users) : PageMo
     {
         if (photo is null || photo.Length == 0)
         {
-            ErrorMessage = "Choose a photo to enroll.";
-            return RedirectToPage(new { id });
+            ErrorMessage = "Choose a photo to upload.";
+            return RedirectToPage(new { id, q = Search, p = PageNumber });
         }
 
         try
         {
             await using var stream = photo.OpenReadStream();
             await sender.Send(new EnrollFaceCommand(id, stream), cancellationToken);
-            SuccessMessage = "Face enrolled.";
+            SuccessMessage = "Photo saved.";
         }
         catch (PersonNotFoundException)
         {
@@ -61,7 +79,26 @@ public sealed class DetailsModel(ISender sender, IUserRepository users) : PageMo
             ErrorMessage = "No face could be detected in that photo. Try a clearer, front-facing shot.";
         }
 
-        return RedirectToPage(new { id });
+        return RedirectToPage(new { id, q = Search, p = PageNumber });
+    }
+
+    public async Task<IActionResult> OnPostDeleteFaceAsync(Guid id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await sender.Send(new DeleteFaceCommand(id), cancellationToken);
+            SuccessMessage = "Photo deleted.";
+        }
+        catch (PersonNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (RecognitionUnavailableException)
+        {
+            ErrorMessage = "The recognition service is not answering. Nothing was deleted; try again in a moment.";
+        }
+
+        return RedirectToPage(new { id, q = Search, p = PageNumber });
     }
 
     public async Task<IActionResult> OnPostOpenCaseAsync(Guid id, CancellationToken cancellationToken)
@@ -87,7 +124,7 @@ public sealed class DetailsModel(ISender sender, IUserRepository users) : PageMo
                     cancellationToken);
 
                 SuccessMessage = "Case opened.";
-                return RedirectToPage(null, null, new { id }, "cases");
+                return RedirectToPage(null, null, new { id, q = Search, p = PageNumber }, "cases");
             }
             catch (PersonNotFoundException)
             {
@@ -105,14 +142,14 @@ public sealed class DetailsModel(ISender sender, IUserRepository users) : PageMo
     public async Task<IActionResult> OnPostDeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         await sender.Send(new DeletePersonCommand(id), cancellationToken);
-        return RedirectToPage("/Persons/Index");
+        return RedirectToPage("/Persons/Index", new { q = Search, p = PageNumber });
     }
 
     // The browser sends a time without a zone: it is read as the server's local time.
     private static DateTimeOffset? ToUtc(DateTime? local) =>
         local is { } value ? new DateTimeOffset(value).ToUniversalTime() : null;
 
-    private async Task<bool> LoadAsync(Guid id, CancellationToken cancellationToken)
+    protected virtual async Task<bool> LoadAsync(Guid id, CancellationToken cancellationToken)
     {
         try
         {
@@ -124,6 +161,14 @@ public sealed class DetailsModel(ISender sender, IUserRepository users) : PageMo
         }
 
         Cases = await sender.Send(new GetPersonCasesQuery(id), cancellationToken);
+
+        var now = DateTimeOffset.UtcNow;
+        var trace = await sender.Send(new GetPersonTraceQuery(id, now.AddDays(-SightingDays), now), cancellationToken);
+        Sightings = trace.Sessions
+            .SelectMany(session => session.Stops)
+            .OrderByDescending(stop => stop.AtUtc)
+            .Take(SightingsShown)
+            .ToList();
         return true;
     }
 

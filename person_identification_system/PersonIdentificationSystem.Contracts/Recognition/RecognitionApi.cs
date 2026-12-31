@@ -11,4 +11,6 @@ public static class RecognitionApi
     public static string Person(Guid personId) => $"/api/persons/{personId}";
 
     public static string PersonFaces(Guid personId) => $"/api/persons/{personId}/faces";
+
+    public static string PersonFace(Guid personId, Guid templateId) => $"/api/persons/{personId}/faces/{templateId}";
 }

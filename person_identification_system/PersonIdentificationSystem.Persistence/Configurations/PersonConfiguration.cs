@@ -19,10 +19,14 @@ public sealed class PersonConfiguration : IEntityTypeConfiguration<Person>
         builder.Property(p => p.ExternalReference)
             .HasMaxLength(100);
 
+        builder.Property(p => p.Gender)
+            .HasConversion<string>()
+            .HasMaxLength(16);
+
         builder.Property(p => p.CreatedAtUtc)
             .IsRequired();
 
         builder.Property(p => p.Avatar)
-            .HasMaxLength(32_000);
+            .HasMaxLength(256_000);
     }
 }

@@ -48,6 +48,17 @@ public sealed class RecognitionService(
         IReadOnlyCollection<Guid> personIds, CancellationToken cancellationToken) =>
         (await templates.GetByPersonsAsync(personIds, cancellationToken)).Select(ToEnrolledFace).ToList();
 
+    public async Task RemoveFaceAsync(Guid personId, Guid templateId, CancellationToken cancellationToken)
+    {
+        // Looked up among this person's faces, so an id of someone else's face deletes nothing.
+        var templatesOfPerson = await templates.GetByPersonsAsync([personId], cancellationToken);
+        if (templatesOfPerson.FirstOrDefault(t => t.Id == templateId) is { } template)
+        {
+            templates.Remove(template);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+    }
+
     public async Task RemovePersonAsync(Guid personId, CancellationToken cancellationToken)
     {
         foreach (var template in await templates.GetByPersonsAsync([personId], cancellationToken))

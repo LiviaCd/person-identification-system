@@ -11,6 +11,9 @@ public interface IRecognitionService
 
     Task<IReadOnlyList<EnrolledFace>> GetFacesAsync(IReadOnlyCollection<Guid> personIds, CancellationToken cancellationToken);
 
+    /// <summary>Deletes one template of a person. Safe to call when it is already gone.</summary>
+    Task RemoveFaceAsync(Guid personId, Guid templateId, CancellationToken cancellationToken);
+
     /// <summary>Deletes every template of a person. Safe to call when there are none.</summary>
     Task RemovePersonAsync(Guid personId, CancellationToken cancellationToken);
 }

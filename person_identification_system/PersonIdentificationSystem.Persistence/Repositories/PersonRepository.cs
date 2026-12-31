@@ -31,6 +31,8 @@ public sealed class PersonRepository(AppDbContext dbContext) : IPersonRepository
         var term = search?.Trim().ToLower();
         return string.IsNullOrEmpty(term)
             ? dbContext.Persons
-            : dbContext.Persons.Where(p => p.FullName.ToLower().Contains(term));
+            : dbContext.Persons.Where(p =>
+                p.FullName.ToLower().Contains(term)
+                || (p.ExternalReference != null && p.ExternalReference.ToLower().Contains(term)));
     }
 }

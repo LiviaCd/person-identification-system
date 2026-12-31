@@ -1,0 +1,36 @@
+@using System.Globalization
+@using PersonIdentificationSystem.Presentation.Pages.Persons
+@model DetailsModel
+@{
+    var inv = CultureInfo.InvariantCulture;
+}
+<section class="card card--flush" aria-labelledby="seenTitle">
+    <div class="card__head">
+        <div>
+            <h2 class="card__title" id="seenTitle">Sightings</h2>
+            <div class="card__sub">The newest from the last @DetailsModel.SightingDays days.</div>
+        </div>
+        <a class="link-accent" asp-page="/Persons/Trace" asp-route-id="@Model.Person.Id">Full trace</a>
+    </div>
+
+    @if (Model.Sightings.Count == 0)
+    {
+        <div class="empty-state empty-state--compact">
+            <div class="empty-state__title">No sightings in this period</div>
+            <p>A sighting appears here when a camera recognizes this person.</p>
+        </div>
+    }
+    else
+    {
+        <ul class="sightings">
+            @foreach (var sighting in Model.Sightings)
+            {
+                <li>
+                    <span class="sightings__camera">@sighting.Camera</span>
+                    <time datetime="@sighting.AtUtc.ToString("O")">@sighting.AtUtc.ToLocalTime().ToString("MMM d, HH:mm:ss", inv)</time>
+                    <span class="sightings__confidence" title="Confidence">@sighting.Confidence.ToString("0.00", inv)</span>
+                </li>
+            }
+        </ul>
+    }
+</section>

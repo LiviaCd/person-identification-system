@@ -1175,49 +1175,12 @@ a.person-cell:hover .person-cell__name { text-decoration: underline; }
 .facts__row dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
 .facts__big { font-size: 24px; font-weight: 600; letter-spacing: -0.015em; }
 
-/* Enrolled faces: a row of small pictures with the day each was added. */
-.gallery { display: flex; flex-wrap: wrap; gap: var(--space-md); margin: 0; padding: 0; list-style: none; }
-.gallery__item { display: flex; flex-direction: column; gap: 6px; width: 96px; }
-.gallery__image {
-  display: block;
-  width: 96px;
-  height: 96px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-hairline);
-  object-fit: cover;
-  background: var(--color-surface-3);
-}
-.gallery__image--missing {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  font-size: 12px;
-  color: var(--color-ink-subtle);
-}
-.gallery__date { font-size: 12.5px; color: var(--color-ink-subtle); }
-.gallery__note { margin-top: var(--space-md); padding-top: var(--space-md); border-top: 1px solid var(--color-hairline); }
-
-/* The first tile: click or drop a photo and it is sent at once. */
-.gallery__add {
-  position: relative;
-  flex-direction: column;
-  gap: 6px;
-  border-style: dashed;
-  border-color: var(--color-hairline-strong);
-  background: var(--color-surface-2);
-  color: var(--color-ink-muted);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
-}
-.gallery__add svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
-.gallery__add input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.gallery__add:hover,
-.gallery__add.is-active { border-color: var(--color-primary); background: var(--color-accent-soft); color: var(--color-link); }
-.gallery__add:focus-within { border-color: var(--color-primary); box-shadow: var(--shadow-focus); }
-.gallery__add.is-busy { pointer-events: none; opacity: 0.7; }
+/* A button that opens the file picker; the form is sent as soon as a photo is chosen or dropped on it. */
+.photo-upload { position: relative; cursor: pointer; }
+.photo-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.photo-upload.is-active { border-color: var(--color-primary); background: var(--color-accent-soft); }
+.photo-upload:focus-within { box-shadow: var(--shadow-focus); }
+.photo-upload.is-busy { pointer-events: none; opacity: 0.7; }
 
 .section-gap { margin-top: var(--space-md); scroll-margin-top: var(--space-lg); }
 
@@ -1757,3 +1720,145 @@ button.camera-card__name:hover { color: var(--color-link); }
 .tile__who h2 { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; }
 .tile__faces { min-height: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12.5px; color: var(--color-ink-subtle); }
 @media (max-width: 900px) { .wall__grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------------------------------------------------------------- persons */
+.people-search { position: relative; }
+.people-search .input { width: 100%; padding-left: 38px; padding-right: 38px; }
+.people-search svg { position: absolute; left: 12px; top: 50%; translate: 0 -50%; width: 16px; height: 16px; fill: none; stroke: var(--color-ink-tertiary); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.people-search kbd { position: absolute; right: 10px; top: 50%; translate: 0 -50%; padding: 0 7px; border: 1px solid var(--color-hairline-strong); border-radius: var(--radius-xs); font: inherit; font-size: 12px; color: var(--color-ink-tertiary); pointer-events: none; }
+/* The hint gives way to the clear button of a filled search box. */
+.people-search:focus-within kbd,
+.people-search input:not(:placeholder-shown) + kbd { display: none; }
+.people-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); margin: var(--space-sm) 0 var(--space-md); }
+.people-count { margin: 0; font-size: 13px; color: var(--color-ink-subtle); }
+.view-switch { display: flex; gap: 2px; padding: 2px; background: var(--color-surface-1); border: 1px solid var(--color-hairline); border-radius: var(--radius-md); }
+.view-switch button { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-ink-subtle); font: inherit; font-size: 13px; cursor: pointer; }
+.view-switch button[aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-link); font-weight: 600; }
+.view-switch svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.people-table { display: none; }
+.row-actions { display: inline-flex; gap: 6px; }
+[data-people="table"] .people { display: none; }
+[data-people="table"] .people-table { display: block; }
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
+
+/* The whole card opens the person; the Trace button sits above that link. */
+.person-card { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-md); padding: var(--space-md); background: var(--color-surface-1); border: 1px solid var(--color-hairline); border-radius: var(--radius-lg); }
+.person-card:focus-within { border-color: var(--color-primary); }
+@media (hover: hover) { .person-card:hover { border-color: var(--color-hairline-strong); } }
+.person-card__name { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+.person-card__name a { color: var(--color-ink); }
+.person-card__name a::after { content: ""; position: absolute; inset: 0; }
+.person-card__body { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.person-card__meta { font-size: 12.5px; color: var(--color-ink-subtle); }
+.person-card .badge { margin-top: var(--space-xxs); }
+/* A row of its own under the photo and the name, above the link that covers the card. */
+.person-card .row-actions { position: relative; z-index: 1; flex-basis: 100%; justify-content: flex-end; }
+
+/* The corners are the ones drawn around a face on the video: green can be recognized, amber cannot yet. */
+.person-card__photo { --c: var(--reticle-match); --len: 14px; padding: 5px; flex: none;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--len) 2px,
+    linear-gradient(var(--c), var(--c)) top left / 2px var(--len),
+    linear-gradient(var(--c), var(--c)) top right / var(--len) 2px,
+    linear-gradient(var(--c), var(--c)) top right / 2px var(--len),
+    linear-gradient(var(--c), var(--c)) bottom left / var(--len) 2px,
+    linear-gradient(var(--c), var(--c)) bottom left / 2px var(--len),
+    linear-gradient(var(--c), var(--c)) bottom right / var(--len) 2px,
+    linear-gradient(var(--c), var(--c)) bottom right / 2px var(--len);
+  background-repeat: no-repeat; }
+.person-card--attention .person-card__photo { --c: var(--reticle-pending); }
+.person-card__photo .avatar { width: 84px; height: 84px; border-radius: var(--radius-xs); font-size: 32px; }
+
+.page--narrow { max-width: 640px; }
+.page--narrow .card > form { margin-top: var(--space-lg); }
+
+/* One person: who they are stays in view on the left, what happened scrolls on the right. */
+.dossier { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: var(--space-md); align-items: start; }
+.dossier__id { text-align: center; }
+/* Stays in view only where the whole card fits, so it never needs a scrollbar of its own. */
+@media (min-width: 981px) and (min-height: 760px) { .dossier__id { position: sticky; top: var(--space-md); } }
+.dossier__main { display: flex; flex-direction: column; gap: var(--space-md); min-width: 0; }
+.dossier__main > .section-gap { margin-top: 0; }
+.dossier__photo { --c: var(--reticle-match); width: max-content; margin: 0 auto var(--space-sm); padding: 6px;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / 18px 2px,
+    linear-gradient(var(--c), var(--c)) top left / 2px 18px,
+    linear-gradient(var(--c), var(--c)) top right / 18px 2px,
+    linear-gradient(var(--c), var(--c)) top right / 2px 18px,
+    linear-gradient(var(--c), var(--c)) bottom left / 18px 2px,
+    linear-gradient(var(--c), var(--c)) bottom left / 2px 18px,
+    linear-gradient(var(--c), var(--c)) bottom right / 18px 2px,
+    linear-gradient(var(--c), var(--c)) bottom right / 2px 18px;
+  background-repeat: no-repeat; }
+.dossier__photo--attention { --c: var(--reticle-pending); }
+.dossier__photo .avatar, .dossier__zoom { width: 160px; height: 160px; border-radius: var(--radius-xs); font-size: 56px; }
+.dossier__zoom { display: block; overflow: hidden; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.dossier__zoom img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.dossier__photo-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-xs); margin-bottom: var(--space-md); }
+.dossier__name { margin: 0 0 var(--space-xxs); font-size: 22px; overflow-wrap: anywhere; }
+.dossier__facts { margin: var(--space-md) 0 0; text-align: left; border-top: 1px solid var(--color-hairline); font-size: 13px; }
+.dossier__facts > div:last-child { border-bottom: 0; padding-bottom: 0; }
+.dossier__facts > div { display: flex; justify-content: space-between; gap: var(--space-sm); padding: var(--space-xs) 0; border-bottom: 1px solid var(--color-hairline); }
+.dossier__facts dt { color: var(--color-ink-subtle); }
+.dossier__facts dd { margin: 0; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.person-form__title { margin: 0 0 var(--space-md); }
+.person-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); align-items: start; }
+.person-form > .field { margin: 0; }
+.person-form > .alert, .person-form__actions { grid-column: 1 / -1; }
+.person-form__actions { display: flex; justify-content: flex-end; }
+@media (max-width: 640px) { .person-form { grid-template-columns: minmax(0, 1fr); } }
+.sightings { max-height: 320px; margin: 0; padding: 0; overflow-y: auto; list-style: none; border-top: 1px solid var(--color-hairline); }
+.sightings li { display: grid; grid-template-columns: minmax(0, 1fr) auto 44px; gap: var(--space-md); padding: var(--space-xs) var(--space-lg); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.sightings li + li { border-top: 1px solid var(--color-hairline); }
+.sightings__camera { font-weight: 500; overflow-wrap: anywhere; }
+.sightings time, .sightings__confidence { color: var(--color-ink-subtle); }
+.sightings__confidence { text-align: right; }
+@media (max-width: 980px) {
+  .dossier { grid-template-columns: minmax(0, 1fr); }
+}
+.dossier__reference { margin: 0 0 var(--space-md); font-size: 13px; color: var(--color-ink-subtle); overflow-wrap: anywhere; }
+
+/* Faces of one person: a wide drop zone, then the pictures in a row. */
+.dossier { grid-template-columns: 340px minmax(0, 1fr); }
+.face-view { margin: auto; padding: var(--space-md); border: 1px solid var(--color-hairline); border-radius: var(--radius-lg); background: var(--color-surface-1); color: var(--color-ink); text-align: center; }
+.face-view::backdrop { background: rgba(10, 13, 16, 0.6); }
+.face-view img { display: block; width: min(480px, 80vw, 70vh); aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-md); }
+.face-view p { margin: var(--space-sm) 0; font-size: 13px; color: var(--color-ink-subtle); }
+@media (max-width: 980px) { .dossier { grid-template-columns: minmax(0, 1fr); } }
+
+/* "Are you sure?" before something is deleted. */
+.confirm { width: min(400px, calc(100vw - 32px)); margin: auto; padding: var(--space-lg); border: 1px solid var(--color-hairline); border-radius: var(--radius-lg); background: var(--color-surface-1); color: var(--color-ink); text-align: center; }
+.confirm::backdrop { background: rgba(10, 13, 16, 0.6); }
+.confirm__icon { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--color-danger-bg); color: var(--color-danger); }
+.confirm__icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.confirm__title { margin: var(--space-sm) 0 var(--space-xxs); font-size: 17px; }
+.confirm__message { margin: 0 0 var(--space-lg); font-size: 14px; color: var(--color-ink-subtle); overflow-wrap: anywhere; }
+.confirm__actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-xs); }
+.confirm__actions .btn { justify-content: center; }
+.btn-destructive { background: #b3261e; border-color: #b3261e; color: #fff; }
+.btn-destructive:hover { background: #8f1e18; border-color: #8f1e18; }
+
+/* Registering: the photo on the left, who the person is on the right. */
+/* Takes the whole window, so that the photo is large and nothing is left empty beside or below. */
+.page--register { max-width: none; display: flex; flex-direction: column; min-height: calc(100vh - 2 * var(--space-xl)); }
+.register { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 0.75fr); gap: var(--space-md); align-items: stretch; }
+.register__photo { display: flex; flex-direction: column; gap: var(--space-xs); }
+.register__photo .person-form__title { margin-bottom: var(--space-xs); }
+.register__drop { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 240px; }
+.register__drop .dropzone__preview { max-width: 100%; max-height: 55vh; margin-bottom: var(--space-sm); border-radius: var(--radius-md); }
+.register__drop.dropzone--has-preview .dropzone__preview { display: block; }
+.person-form__actions { gap: var(--space-xs); }
+/* One field per row here: they spread over the height of the photo beside them, the buttons at the bottom. */
+.register__details { display: flex; flex-direction: column; }
+.register__info { font-size: 14px; line-height: 1.55; }
+.register__info p { margin: 0 0 var(--space-sm); color: var(--color-ink-subtle); }
+.register__subtitle { margin: var(--space-lg) 0 var(--space-sm); padding-top: var(--space-md); border-top: 1px solid var(--color-hairline); font-size: 15px; }
+.register__steps { display: grid; gap: var(--space-md); margin: 0; padding: 0; list-style: none; counter-reset: step; color: var(--color-ink-subtle); }
+.register__steps li { position: relative; min-height: 26px; padding-left: 38px; counter-increment: step; }
+.register__steps li::before { content: counter(step); position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--color-hairline-strong); border-radius: 50%; color: var(--color-ink); font-size: 12.5px; font-weight: 600; }
+.register__steps strong { display: block; color: var(--color-ink); }
+/* On narrower windows the information goes under the form. */
+@media (max-width: 1280px) { .register { grid-template-columns: repeat(2, minmax(0, 1fr)); } .register__info { grid-column: 1 / -1; } }
+@media (max-width: 800px) { .register { grid-template-columns: minmax(0, 1fr); } }
+.register .person-form { flex: 1; display: flex; flex-direction: column; gap: var(--space-lg); align-items: stretch; }
+.register .person-form__actions { margin-top: auto; }

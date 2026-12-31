@@ -57,7 +57,7 @@ document.querySelectorAll('[data-autosubmit]').forEach((tile) => {
   const send = () => {
     if (!input?.files?.length || tile.classList.contains('is-busy')) return;
     tile.classList.add('is-busy');
-    if (label) label.textContent = 'Enrolling…';
+    if (label) label.textContent = 'Uploading…';
     form.requestSubmit();
   };
 
@@ -86,14 +86,57 @@ document.querySelectorAll('[data-autosubmit]').forEach((tile) => {
   });
 });
 
-// Confirm destructive actions (e.g. deleting a person) before the form submits.
-document.querySelectorAll('[data-confirm]').forEach((form) => {
-  form.addEventListener('submit', (e) => {
-    const message = form.getAttribute('data-confirm');
-    if (message && !window.confirm(message)) {
-      e.preventDefault();
-    }
+// Destructive forms (data-confirm) are asked about in the app's own dialog before they are sent.
+const createConfirmDialog = () => {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'confirm';
+  dialog.setAttribute('role', 'alertdialog');
+  dialog.setAttribute('aria-labelledby', 'confirmTitle');
+  dialog.setAttribute('aria-describedby', 'confirmMessage');
+  dialog.innerHTML = `
+    <form method="dialog" class="confirm__body">
+      <span class="confirm__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+      </span>
+      <h2 class="confirm__title" id="confirmTitle">Confirm deletion</h2>
+      <p class="confirm__message" id="confirmMessage"></p>
+      <div class="confirm__actions">
+        <button type="submit" class="btn btn-secondary" value="cancel" autofocus>Cancel</button>
+        <button type="submit" class="btn btn-destructive" value="delete">Delete</button>
+      </div>
+    </form>`;
+  // A click on the backdrop lands on the dialog itself, not on anything inside it.
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close();
   });
+  document.body.append(dialog);
+  return dialog;
+};
+
+let confirmDialog = null;
+const confirmedForms = new WeakSet();
+
+document.addEventListener('submit', (e) => {
+  const form = e.target;
+  const message = form.getAttribute('data-confirm');
+  if (!message || confirmedForms.delete(form)) return;
+  e.preventDefault();
+
+  const { submitter } = e;
+  confirmDialog ??= createConfirmDialog();
+  confirmDialog.querySelector('.confirm__message').textContent = message;
+  // Escape closes without setting a value, so an earlier "delete" must not be left over.
+  confirmDialog.returnValue = '';
+  confirmDialog.addEventListener(
+    'close',
+    () => {
+      if (confirmDialog.returnValue !== 'delete') return;
+      confirmedForms.add(form);
+      form.requestSubmit(submitter);
+    },
+    { once: true }
+  );
+  confirmDialog.showModal();
 });
 
 // Light/dark theme, remembered on this browser.
@@ -102,4 +145,83 @@ document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
   const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
   root.dataset.theme = next;
   localStorage.setItem('theme', next);
+});
+
+// The persons list as boxes or as a table, remembered on this browser.
+const showSavedView = () => {
+  const view = localStorage.getItem('personsView') === 'table' ? 'table' : 'boxes';
+  document.querySelectorAll('[data-view-switch] [data-view]').forEach((button) =>
+    button.setAttribute('aria-pressed', button.dataset.view === view)
+  );
+  const list = document.querySelector('[data-people]');
+  if (list) list.dataset.people = view;
+};
+document.querySelectorAll('[data-view-switch] [data-view]').forEach((button) =>
+  button.addEventListener('click', () => {
+    localStorage.setItem('personsView', button.dataset.view);
+    showSavedView();
+  })
+);
+showSavedView();
+
+// Search while typing: the server renders the page, and only the marked parts of it are replaced.
+document.querySelectorAll('[data-live-search]').forEach((form) => {
+  const input = form.querySelector('input[type="search"]');
+  let timer = null;
+  let request = null;
+  let shown = input.value.trim();
+
+  const search = async () => {
+    clearTimeout(timer);
+    const term = input.value.trim();
+    if (term === shown) return;
+    request?.abort();
+    request = new AbortController();
+    const url = new URL(location.pathname, location.origin);
+    if (term) url.searchParams.set('q', term);
+    try {
+      const response = await fetch(url, { signal: request.signal });
+      // A sign-in page instead of the list means the session ended: let the browser go there.
+      if (!response.ok || response.redirected) throw new Error(response.statusText);
+      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+      document.querySelectorAll('[data-live-region]').forEach((region) => {
+        const fresh = page.querySelector(`[data-live-region="${region.dataset.liveRegion}"]`);
+        if (fresh) region.innerHTML = fresh.innerHTML;
+      });
+      history.replaceState(null, '', url);
+      shown = term;
+      showSavedView();
+    } catch (error) {
+      if (error.name !== 'AbortError') location.assign(url);
+    }
+  };
+
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(search, 250);
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    search();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== '/' || e.target.closest('input, textarea, select, dialog')) return;
+    e.preventDefault();
+    input.focus();
+    input.select();
+  });
+});
+
+// A face picture opens larger; Escape, the button or a click outside the card closes it.
+document.querySelectorAll('.face-view').forEach((view) => {
+  document.addEventListener('click', (e) => {
+    const button = e.target.closest('[data-face-zoom]');
+    if (!button) return;
+    view.querySelector('img').src = button.dataset.faceZoom;
+    view.querySelector('p').textContent = button.dataset.caption;
+    view.showModal();
+  });
+  view.addEventListener('click', (e) => {
+    if (e.target === view) view.close();
+  });
 });

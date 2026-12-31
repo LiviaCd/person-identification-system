@@ -22,7 +22,7 @@ public static class PersonEndpoints
 
         group.MapPost("/", async (RegisterPersonRequest request, ISender sender, CancellationToken ct) =>
         {
-            var id = await sender.Send(new RegisterPersonCommand(request.FullName, request.ExternalReference), ct);
+            var id = await sender.Send(new RegisterPersonCommand(request.FullName, request.ExternalReference, request.DateOfBirth, request.Gender), ct);
             return TypedResults.Created($"/api/persons/{id}", new { id });
         });
 

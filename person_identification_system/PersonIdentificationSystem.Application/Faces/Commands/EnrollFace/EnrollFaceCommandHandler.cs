@@ -23,6 +23,13 @@ public sealed class EnrollFaceCommandHandler(
         person.SetAvatar(face.Thumbnail);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
+        // A person has one photo. The old ones go only now, so a bad upload leaves the previous photo in place.
+        var faces = await recognition.GetFacesAsync([person.Id], cancellationToken);
+        foreach (var old in faces.Where(f => f.TemplateId != face.TemplateId))
+        {
+            await recognition.RemoveFaceAsync(person.Id, old.TemplateId, cancellationToken);
+        }
+
         return face.TemplateId;
     }
 }
