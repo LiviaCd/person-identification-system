@@ -29,31 +29,40 @@ public sealed class TraceModel(ISender sender, IDateTimeProvider clock) : PageMo
 
     public string? Error { get; private set; }
 
-    /// <summary>The stops that have a position, numbered in time order, as the map reads them (JSON).</summary>
-    public string MapJson => System.Text.Json.JsonSerializer.Serialize(
-        Trace.Sessions
-            .SelectMany((session, sessionIndex) => session.Stops.Select(stop => (session: sessionIndex, stop)))
-            .Select((item, index) => new
+    /// <summary>Every stop in time order, as the trace screen reads them (JSON). Times are server local.</summary>
+    public string StopsJson => System.Text.Json.JsonSerializer.Serialize(
+        Trace.Sessions.SelectMany((session, visit) => session.Stops.Select(stop => new
+        {
+            visit,
+            camera = stop.Camera,
+            at = stop.AtUtc.ToUnixTimeSeconds(),
+            date = stop.AtUtc.ToLocalTime().ToString("MMM d", CultureInfo.InvariantCulture),
+            clock = stop.AtUtc.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture),
+            confidence = stop.Confidence,
+            latitude = stop.Latitude,
+            longitude = stop.Longitude,
+        })));
+
+    /// <summary>The preset period in hours that ends now and matches the filter; null for a custom period.</summary>
+    public int? PresetHours
+    {
+        get
+        {
+            if ((clock.UtcNow - ToUtc).Duration() > TimeSpan.FromMinutes(5))
             {
-                number = index + 1,
-                session = item.session,
-                camera = item.stop.Camera,
-                date = item.stop.AtUtc.ToLocalTime().ToString("MMM d", CultureInfo.InvariantCulture),
-                clock = item.stop.AtUtc.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture),
-                latitude = item.stop.Latitude,
-                longitude = item.stop.Longitude,
-            })
-            .Where(s => s.latitude is not null && s.longitude is not null));
+                return null;
+            }
 
-    /// <summary>Cameras with stops that cannot be shown on the map because they have no position.</summary>
-    public IReadOnlyList<string> CamerasWithoutPosition => Trace.Sessions
-        .SelectMany(s => s.Stops)
-        .Where(s => s.Latitude is null || s.Longitude is null)
-        .Select(s => s.Camera)
-        .Distinct(StringComparer.OrdinalIgnoreCase)
-        .ToList();
+            var hours = (ToUtc - FromUtc).TotalHours;
+            return Presets.Cast<int?>().FirstOrDefault(preset => Math.Abs(hours - preset!.Value) < 0.02);
+        }
+    }
 
-    public bool HasMapStops => Trace.Sessions.SelectMany(s => s.Stops).Any(s => s.Latitude is not null && s.Longitude is not null);
+    public static IReadOnlyList<int> Presets { get; } = [1, 24, 168];
+
+    public string PresetFrom(int hours) => FormatInput(clock.UtcNow.AddHours(-hours));
+
+    public string PresetTo => FormatInput(clock.UtcNow);
 
     public string FromText => FormatInput(FromUtc);
 

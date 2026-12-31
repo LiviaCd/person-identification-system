@@ -4,135 +4,109 @@
 @{
     ViewData["Title"] = "Trace · " + Model.Person.FullName;
     var inv = CultureInfo.InvariantCulture;
-    var stopCount = Model.Trace.Sessions.Sum(s => s.Stops.Count);
+    var preset = Model.PresetHours;
+    var hasStops = Model.Error is null && Model.Trace.Sessions.Count > 0;
 }
 
-<div class="page">
-    <nav class="crumbs" aria-label="Breadcrumb">
-        <a class="link-accent" asp-page="/Persons/Index">Persons</a>
-        <span aria-hidden="true">/</span>
-        <a class="link-accent" asp-page="/Persons/Details" asp-route-id="@Model.Person.Id">@Model.Person.FullName</a>
-        <span aria-hidden="true">/</span>
-        <span>Trace</span>
-    </nav>
+<div class="trace-page" data-trace data-stops="@(hasStops ? Model.StopsJson : "[]")">
+    <div class="trace-map" data-trace-map role="application" aria-label="Map of sightings"></div>
 
-    <div class="page__header">
+    <header class="trace-bar">
         <div>
-            <h1 class="page__title">Trace of @Model.Person.FullName</h1>
-            <p class="page__subtitle">Where the cameras saw this person, in time order.</p>
+            <nav class="crumbs" aria-label="Breadcrumb">
+                <a class="link-accent" asp-page="/Persons/Index">Persons</a>
+                <span aria-hidden="true">/</span>
+                <a class="link-accent" asp-page="/Persons/Details" asp-route-id="@Model.Person.Id">@Model.Person.FullName</a>
+            </nav>
+            <h1>Trace of @Model.Person.FullName</h1>
         </div>
-    </div>
 
-    <form method="get" class="trace-filter card">
-        <div class="field">
-            <label class="field__label" for="from">From</label>
-            <input class="input" id="from" name="from" type="datetime-local" value="@Model.FromText" />
-        </div>
-        <div class="field">
-            <label class="field__label" for="to">To</label>
-            <input class="input" id="to" name="to" type="datetime-local" value="@Model.ToText" />
-        </div>
-        <div class="field">
-            <label class="field__label" for="minConfidence">Minimum confidence</label>
-            <input class="input" id="minConfidence" name="minConfidence" type="number" min="0" max="1" step="0.05"
-                   value="@Model.MinConfidence.ToString(inv)" />
-        </div>
-        <div class="field">
-            <button type="submit" class="btn btn-primary">Show trace</button>
-        </div>
-    </form>
-
-    @if (Model.Error is not null)
-    {
-        <div class="alert alert-danger" role="alert">@Model.Error</div>
-    }
-    else if (stopCount == 0)
-    {
-        <div class="card">
-            <div class="empty-state">
-                <div class="empty-state__title">No camera sightings in this period</div>
-                <p>Only sightings from cameras are shown, not photo uploads. Widen the dates or lower the minimum confidence.</p>
-            </div>
-        </div>
-    }
-    else
-    {
-        <p class="page__subtitle">@stopCount stop(s) in @Model.Trace.Sessions.Count visit(s).</p>
-
-        @if (Model.HasMapStops)
-        {
-            <section class="card" aria-labelledby="mapTitle">
-                <h2 class="card__title" id="mapTitle">Map</h2>
-                <div class="map-picker map-picker--tall" data-trace-map data-stops="@Model.MapJson" role="application" aria-labelledby="mapTitle"></div>
-                <p class="field__hint">
-                    The numbers follow the order of the sightings; click a pin for the times. A line joins the stops of one visit.
-                    @if (Model.CamerasWithoutPosition.Count > 0)
-                    {
-                        <text>Not on the map, because the camera has no position: @string.Join(", ", Model.CamerasWithoutPosition).</text>
-                    }
-                </p>
-            </section>
-        }
-        else
-        {
-            <div class="alert alert-warning" role="status">
-                No stop can be placed on a map: pick the position of the cameras on the <a class="link-accent" asp-page="/Cameras/Index">Cameras</a> page.
-            </div>
-        }
-
-        @for (var i = 0; i < Model.Trace.Sessions.Count; i++)
-        {
-            var session = Model.Trace.Sessions[i];
-            <section class="card section-gap" aria-labelledby="visit@(i)">
-                <div class="card__head">
-                    <div>
-                        <h2 class="card__title" id="visit@(i)">Visit @(i + 1)</h2>
-                        <div class="card__sub">
-                            @session.StartUtc.ToLocalTime().ToString("MMM d, HH:mm", inv)
-                            &ndash; @session.EndUtc.ToLocalTime().ToString("HH:mm", inv)
-                            (@((session.EndUtc - session.StartUtc).TotalMinutes.ToString("0", inv)) min)
+        <form method="get" class="trace-controls" data-trace-filter>
+            <div class="trace-period" role="group" aria-label="Period">
+                @foreach (var hours in PersonIdentificationSystem.Presentation.Pages.Persons.TraceModel.Presets)
+                {
+                    <a class="@(preset == hours ? "is-active" : null)" aria-current="@(preset == hours ? "true" : null)"
+                       asp-page="/Persons/Trace" asp-route-id="@Model.Person.Id" asp-route-from="@Model.PresetFrom(hours)"
+                       asp-route-to="@Model.PresetTo" asp-route-minConfidence="@Model.MinConfidence.ToString(inv)">
+                        @(hours == 1 ? "Last hour" : hours == 24 ? "24 hours" : "7 days")
+                    </a>
+                }
+                <details class="trace-custom">
+                    <summary class="@(preset is null ? "is-active" : null)">Custom</summary>
+                    <div class="trace-custom__panel">
+                        <div class="field">
+                            <label class="field__label" for="from">From</label>
+                            <input class="input" id="from" name="from" type="datetime-local" value="@Model.FromText" />
                         </div>
+                        <div class="field">
+                            <label class="field__label" for="to">To</label>
+                            <input class="input" id="to" name="to" type="datetime-local" value="@Model.ToText" />
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">Show trace</button>
                     </div>
-                </div>
-                <ol class="timeline">
-                    @foreach (var stop in session.Stops)
-                    {
-                        <li class="timeline__item">
-                            <span class="timeline__time mono">@stop.AtUtc.ToLocalTime().ToString("HH:mm:ss", inv)</span>
-                            <span class="timeline__camera">@stop.Camera</span>
-                            <span class="timeline__confidence mono">@stop.Confidence.ToString("0.000", inv)</span>
-                        </li>
-                    }
-                </ol>
-            </section>
-        }
-    }
-
-    @if (Model.Trace.Rejected.Count > 0)
-    {
-        <section class="card card--flush section-gap" aria-labelledby="rejectedTitle">
-            <div class="card__head">
-                <div>
-                    <h2 class="card__title" id="rejectedTitle">Left out</h2>
-                    <div class="card__sub">Sightings that did not make it into the trace, and why.</div>
-                </div>
+                </details>
             </div>
-            <div class="table-wrap">
-                <table class="data">
-                    <thead><tr><th>When</th><th>Camera</th><th>Reason</th></tr></thead>
-                    <tbody>
+            <div class="trace-conf">
+                <label for="confidenceValue">Confidence at least</label>
+                <input type="range" name="minConfidence" min="0" max="1" step="0.01" value="@Model.MinConfidence.ToString(inv)" aria-label="Confidence at least" />
+                <input type="number" class="input" id="confidenceValue" min="0" max="1" step="0.01" inputmode="decimal" value="@Model.MinConfidence.ToString(inv)" />
+            </div>
+        </form>
+    </header>
+
+    <aside class="trace-side" aria-label="Sightings" data-panel="list">
+        <div class="trace-summary" data-trace-summary>
+            @if (Model.Error is not null)
+            {
+                <div class="alert alert-danger" role="alert">@Model.Error</div>
+            }
+            else if (!hasStops)
+            {
+                <strong>No camera sightings in this period</strong>
+                <p class="muted">Only sightings from cameras are shown, not photo uploads. Choose a longer period or lower the confidence.</p>
+            }
+        </div>
+        <div class="trace-scroll">
+            <div data-trace-list></div>
+            @if (Model.Trace.Rejected.Count > 0)
+            {
+                <details class="trace-left-out">
+                    <summary>@Model.Trace.Rejected.Count sighting(s) left out</summary>
+                    <ul>
                         @foreach (var rejected in Model.Trace.Rejected)
                         {
-                            <tr>
-                                <td class="mono">@rejected.AtUtc.ToLocalTime().ToString("MMM d, HH:mm:ss", inv)</td>
-                                <td>@rejected.Camera</td>
-                                <td>@rejected.Reason</td>
-                            </tr>
+                            <li>@rejected.AtUtc.ToLocalTime().ToString("MMM d, HH:mm:ss", inv), @rejected.Camera: @rejected.Reason</li>
                         }
-                    </tbody>
-                </table>
+                    </ul>
+                </details>
+            }
+        </div>
+    </aside>
+
+    <div class="trace-tools" role="group" aria-label="Map view">
+        <button type="button" class="btn btn-secondary" data-toggle="list" aria-pressed="true">List</button>
+        @if (hasStops)
+        {
+            <button type="button" class="btn btn-secondary" data-toggle="timeline" aria-pressed="true">Timeline</button>
+        }
+        <button type="button" class="btn btn-secondary" data-fit hidden>Show all</button>
+        <button type="button" class="btn btn-secondary" data-jumps aria-pressed="true" hidden>Impossible jumps</button>
+        <button type="button" class="btn btn-secondary" data-fullscreen aria-pressed="false">Full screen</button>
+    </div>
+
+    @if (hasStops)
+    {
+        <div class="trace-strip" data-panel="timeline">
+            <div class="trace-player">
+                <button type="button" class="btn btn-secondary" data-previous aria-label="Previous sighting" title="Previous sighting (arrow up)">&lsaquo;</button>
+                <button type="button" class="btn btn-primary" data-play>Play</button>
+                <button type="button" class="btn btn-secondary" data-next aria-label="Next sighting" title="Next sighting (arrow down)">&rsaquo;</button>
+                <div class="trace-now" data-now></div>
+                <button type="button" class="btn btn-secondary" data-zoom>Zoom to place</button>
             </div>
-        </section>
+            <input type="range" class="trace-time" data-time min="0" step="1" aria-label="Sighting, in time order" />
+            <div class="trace-lanes" data-trace-lanes></div>
+        </div>
     }
 </div>
 

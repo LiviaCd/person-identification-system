@@ -1604,35 +1604,6 @@ a.sighting__name:hover { text-decoration: underline; }
 }
 .trace-filter .field { margin-bottom: 0; }
 
-.timeline {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.timeline__item {
-  position: relative;
-  display: grid;
-  grid-template-columns: 90px 1fr auto;
-  gap: var(--space-md);
-  align-items: baseline;
-  padding: 8px 0 8px 22px;
-  border-left: 2px solid var(--color-hairline-strong);
-}
-.timeline__item::before {
-  content: "";
-  position: absolute;
-  left: -6px;
-  top: 14px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--color-primary);
-  border: 2px solid var(--color-surface-1);
-}
-.timeline__camera { color: var(--color-ink); font-weight: 600; }
-.timeline__time,
-.timeline__confidence { color: var(--color-ink-subtle); font-size: 13px; }
-
 .card--flush > .trace-filter {
   padding: var(--space-md) var(--space-lg);
   border-top: 1px solid var(--color-hairline);
@@ -1657,24 +1628,103 @@ a.sighting__name:hover { text-decoration: underline; }
 .map-picker--tall { height: 340px; }
 .card.section-gap + .split { margin-top: var(--space-md); }
 
-/* Trace map */
-.trace-pin span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  border: 2px solid #ffffff;
-  font-weight: 700;
-  font-size: 13px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-}
 .alert-warning { background: var(--color-warning-bg); color: var(--color-warning-ink); border-color: color-mix(in srgb, var(--color-warning) 45%, transparent); }
-.trace-popup { min-width: 190px; }
-.trace-popup > div { color: #3a424e; margin: 2px 0 6px; }
-.trace-popup ol { margin: 0; padding: 0; list-style: none; max-height: 160px; overflow-y: auto; }
-.trace-popup li { padding: 2px 0; border-top: 1px solid #e3e6eb; font-variant-numeric: tabular-nums; }
-.trace-popup small { color: #7a8391; }
+
+/* ---------------------------------------------------------------- person trace: the map is the page */
+.trace-page { position: relative; height: 100vh; height: 100dvh; min-height: 560px; overflow: hidden; background: var(--color-canvas); }
+.trace-map { position: absolute; inset: 0; z-index: 0; isolation: isolate; background: var(--color-surface-3); }
+.trace-bar,
+.trace-side,
+.trace-strip {
+  position: absolute;
+  background: var(--color-surface-1);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+}
+.trace-bar { z-index: 3; top: 12px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-lg); min-height: 64px; padding: var(--space-xs) var(--space-md); }
+.trace-bar h1 { font-size: 17px; }
+.trace-bar .crumbs { margin: 0; }
+.trace-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-lg); }
+.trace-period { display: flex; border: 1px solid var(--color-hairline-strong); border-radius: var(--radius-sm); }
+.trace-period > a,
+.trace-period summary { display: block; padding: 8px 14px; cursor: pointer; list-style: none; }
+.trace-period summary::-webkit-details-marker { display: none; }
+.trace-period > a:hover,
+.trace-period summary:hover { background: var(--color-surface-2); }
+.trace-period .is-active { background: var(--color-accent-soft); color: var(--color-link); font-weight: 600; }
+.trace-custom { position: relative; }
+.trace-custom__panel { position: absolute; top: calc(100% + 6px); right: 0; width: 240px; padding: var(--space-md); background: var(--color-surface-1); border: 1px solid var(--color-hairline-strong); border-radius: var(--radius-md); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); }
+.trace-conf { display: flex; align-items: center; gap: var(--space-xs); }
+.trace-conf input[type="range"] { width: 140px; accent-color: var(--color-primary); }
+.trace-conf input[type="number"] { width: 80px; padding: 6px 8px; }
+
+/* --trace-top is the height of the filter bar, which the script keeps up to date. */
+.trace-side { z-index: 2; top: calc(var(--trace-top, 64px) + 24px); right: 12px; bottom: 12px; width: 340px; display: flex; flex-direction: column; overflow: hidden; }
+.trace-summary { padding: var(--space-sm) var(--space-md); border-bottom: 1px solid var(--color-hairline); }
+.trace-summary .alert { display: block; width: 100%; margin: var(--space-xs) 0 0; padding: 8px 10px; text-align: left; font: inherit; }
+.trace-summary button.alert { cursor: pointer; }
+.trace-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--space-xs) var(--space-md); }
+.trace-visit { margin: var(--space-md) var(--space-xs) 6px; font-size: 12.5px; color: var(--color-ink-subtle); }
+.trace-item { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; width: 100%; padding: 12px 8px; border: 1px solid transparent; border-radius: var(--radius-md); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.trace-item:hover { background: var(--color-surface-2); }
+.trace-item[aria-current] { background: var(--color-accent-soft); border-color: var(--color-primary); }
+.trace-item b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.trace-item small { color: var(--color-ink-subtle); }
+.trace-item__when { text-align: right; white-space: nowrap; }
+.trace-badge { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--c); color: #fff; font-size: 12px; font-weight: 700; }
+.trace-badge--none { background: transparent; border: 2px dashed var(--color-hairline-strong); color: var(--color-ink-subtle); }
+.trace-badge--jump { background: #b3261e; }
+.trace-detail { margin: 2px 8px 8px 44px; max-height: 220px; overflow-y: auto; border-left: 2px solid var(--color-hairline-strong); }
+.trace-detail button { display: flex; justify-content: space-between; gap: var(--space-xs); width: 100%; padding: 6px 8px; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.trace-detail button:hover { background: var(--color-surface-2); }
+.trace-detail button[aria-current] { background: var(--color-accent-soft); }
+.trace-left-out { margin: var(--space-md) var(--space-xs) 0; font-size: 13px; }
+.trace-left-out summary { color: var(--color-link); cursor: pointer; }
+.trace-left-out ul { margin: var(--space-xs) 0 0; padding: 0; list-style: none; }
+.trace-left-out li { padding: 4px 0; border-bottom: 1px solid var(--color-hairline); }
+
+.trace-tools { position: absolute; z-index: 1; top: calc(var(--trace-top, 64px) + 24px); left: 12px; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.trace-tools .btn { min-height: 38px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
+.trace-tools .btn[aria-pressed="true"] { color: var(--color-link); border-color: var(--color-primary); font-weight: 600; }
+
+/* The strip leaves room below for the map credit and on the left for the zoom buttons. */
+.trace-strip { z-index: 2; left: 64px; right: 364px; bottom: 28px; padding: var(--space-sm) var(--space-md); }
+.trace-page.is-list-hidden .trace-strip { right: 12px; }
+.trace-player { display: flex; align-items: center; gap: var(--space-xs); }
+.trace-player .btn { min-height: 40px; min-width: 44px; }
+.trace-now { flex: 1; min-width: 0; line-height: 1.3; }
+.trace-now strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; }
+.trace-now span { font-size: 12.5px; color: var(--color-ink-subtle); }
+.trace-time { display: block; width: calc(100% - 140px); height: 24px; margin: 4px 0 0 140px; accent-color: var(--color-primary); cursor: pointer; }
+.trace-lanes { max-height: 88px; overflow-y: auto; }
+.trace-lane { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 10px; align-items: center; height: 22px; }
+.trace-lane > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; color: var(--color-ink-subtle); }
+.trace-track { position: relative; height: 16px; margin: 0 6px; border-radius: 3px; background: var(--color-canvas); }
+.trace-track i { position: absolute; top: 1px; width: 6px; height: 14px; margin-left: -3px; border-radius: 2px; background: var(--c); cursor: pointer; }
+.trace-track em { position: absolute; top: 0; bottom: 0; background: var(--color-danger-bg); }
+
+.trace-pin { display: grid; place-items: center; width: 100%; height: 100%; border: 3px solid #fff; border-radius: 50%; background: var(--c); color: #fff; font-size: 15px; font-weight: 700; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+.trace-pin.is-selected { outline: 4px solid #12161c; }
+.leaflet-tooltip.trace-label { font-weight: 600; }
+/* The scale sits beside the map credit, and both move clear of the list. */
+.trace-map .leaflet-bottom.leaflet-right { display: flex; align-items: flex-end; gap: var(--space-xs); }
+.trace-map .leaflet-bottom.leaflet-right .leaflet-control-scale { margin-bottom: 2px; }
+@media (min-width: 1081px) { .trace-page:not(.is-list-hidden) .trace-map .leaflet-bottom.leaflet-right { right: 364px; } }
+.trace-page .btn:active:not(:disabled) { transform: scale(0.97); }
+.trace-page.is-list-hidden [data-panel="list"],
+.trace-page.is-timeline-hidden [data-panel="timeline"] { display: none; }
+
+@media (max-width: 1080px) {
+  .trace-page { display: flex; flex-direction: column; height: auto; min-height: 0; overflow: visible; }
+  .trace-page:fullscreen { overflow-y: auto; }
+  .trace-bar, .trace-side, .trace-strip { position: static; width: auto; margin: var(--space-xs); }
+  .trace-map { position: relative; height: 68vh; flex: none; }
+  .trace-tools { top: calc(var(--trace-top, 64px) + 24px); }
+  .trace-strip { order: 1; }
+  .trace-side { order: 2; }
+  .trace-scroll { max-height: 60vh; }
+  .trace-player { flex-wrap: wrap; }
+  .trace-time { width: 100%; margin-left: 0; }
+  .trace-lane { grid-template-columns: 80px minmax(0, 1fr); }
+}
