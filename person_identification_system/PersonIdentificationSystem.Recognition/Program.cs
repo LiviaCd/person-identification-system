@@ -34,7 +34,7 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    await scope.ServiceProvider.GetRequiredService<RecognitionDbContext>().Database.EnsureCreatedAsync();
+    await scope.ServiceProvider.GetRequiredService<RecognitionDbContext>().Database.MigrateAsync();
 }
 
 var expected = Encoding.UTF8.GetBytes(apiKey);

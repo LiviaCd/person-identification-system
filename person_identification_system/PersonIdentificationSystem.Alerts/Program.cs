@@ -25,7 +25,7 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    await scope.ServiceProvider.GetRequiredService<AlertsDbContext>().Database.EnsureCreatedAsync();
+    await scope.ServiceProvider.GetRequiredService<AlertsDbContext>().Database.MigrateAsync();
 }
 
 var expected = Encoding.UTF8.GetBytes(apiKey);
