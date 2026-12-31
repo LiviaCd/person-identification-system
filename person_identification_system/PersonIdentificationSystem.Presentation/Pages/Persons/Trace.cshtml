@@ -8,10 +8,10 @@
     var hasStops = Model.Error is null && Model.Trace.Sessions.Count > 0;
 }
 
-<div class="trace-page" data-trace data-stops="@(hasStops ? Model.StopsJson : "[]")">
-    <div class="trace-map" data-trace-map role="application" aria-label="Map of sightings"></div>
+<div class="map-screen" data-trace data-stops="@(hasStops ? Model.StopsJson : "[]")">
+    <div class="map-screen__map" data-trace-map role="application" aria-label="Map of sightings"></div>
 
-    <header class="trace-bar">
+    <header class="map-screen__bar">
         <div>
             <nav class="crumbs" aria-label="Breadcrumb">
                 <a class="link-accent" asp-page="/Persons/Index">Persons</a>
@@ -54,7 +54,7 @@
         </form>
     </header>
 
-    <aside class="trace-side" aria-label="Sightings" data-panel="list">
+    <aside class="map-screen__side" aria-label="Sightings" data-panel="list">
         <div class="trace-summary" data-trace-summary>
             @if (Model.Error is not null)
             {
@@ -66,7 +66,7 @@
                 <p class="muted">Only sightings from cameras are shown, not photo uploads. Choose a longer period or lower the confidence.</p>
             }
         </div>
-        <div class="trace-scroll">
+        <div class="map-screen__scroll">
             <div data-trace-list></div>
             @if (Model.Trace.Rejected.Count > 0)
             {
@@ -83,7 +83,7 @@
         </div>
     </aside>
 
-    <div class="trace-tools" role="group" aria-label="Map view">
+    <div class="map-screen__tools" role="group" aria-label="Map view">
         <button type="button" class="btn btn-secondary" data-toggle="list" aria-pressed="true">List</button>
         @if (hasStops)
         {

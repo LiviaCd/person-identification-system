@@ -134,10 +134,10 @@
     const page = root.getBoundingClientRect();
     const floating = window.matchMedia('(min-width: 1081px)').matches;
     const size = (selector) => (floating ? find(selector)?.getBoundingClientRect() : null);
-    const bar = size('.trace-bar');
-    const list = size('.trace-side');
+    const bar = size('.map-screen__bar');
+    const list = size('.map-screen__side');
     const strip = size('.trace-strip');
-    const tools = size('.trace-tools');
+    const tools = size('.map-screen__tools');
     return {
       paddingTopLeft: [(tools ? tools.right - page.left : 0) + 40, (bar ? bar.bottom - page.top : 0) + 60],
       // The pin names open to the right, so that side gets more room.
@@ -377,8 +377,8 @@
 
   new ResizeObserver(([entry]) => {
     root.style.setProperty('--trace-top', `${entry.target.offsetHeight}px`);
-  }).observe(find('.trace-bar'));
-  root.style.setProperty('--trace-top', `${find('.trace-bar').offsetHeight}px`);
+  }).observe(find('.map-screen__bar'));
+  root.style.setProperty('--trace-top', `${find('.map-screen__bar').offsetHeight}px`);
 
   root.querySelectorAll('[data-toggle]').forEach((toggle) => {
     toggle.addEventListener('click', () => {

@@ -1,8 +1,26 @@
-// Lets a person pick where a camera stands: a click on the map (or dragging the pin) fills the
-// two hidden inputs of the form. The map is Leaflet, with OpenStreetMap tiles.
+// The camera edit page: a full-page map where a click (or dragging the pin) says where the camera
+// stands and fills the two hidden inputs of the form. The map is Leaflet, with OpenStreetMap tiles.
 (() => {
   const container = document.querySelector('[data-map-picker]');
   if (!container) return;
+
+  const root = container.closest('[data-camera-edit]');
+  const bar = root.querySelector('.map-screen__bar');
+  const panel = root.querySelector('.map-screen__side');
+  const keepTop = () => root.style.setProperty('--trace-top', `${bar.offsetHeight}px`);
+  new ResizeObserver(keepTop).observe(bar);
+  keepTop();
+
+  const fullscreen = root.querySelector('[data-fullscreen]');
+  fullscreen.hidden = !document.fullscreenEnabled;
+  fullscreen.addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else root.requestFullscreen();
+  });
+  document.addEventListener('fullscreenchange', () => {
+    fullscreen.setAttribute('aria-pressed', Boolean(document.fullscreenElement));
+    fullscreen.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+  });
 
   if (typeof L === 'undefined') {
     container.textContent = 'The map could not be loaded. The camera can still be saved without a position.';
@@ -17,7 +35,19 @@
   const hasPosition = container.dataset.hasPosition === 'true';
   const center = [Number.parseFloat(container.dataset.centerLat), Number.parseFloat(container.dataset.centerLon)];
 
-  const map = L.map(container).setView(center, hasPosition ? 16 : 13);
+  const map = L.map(container, { zoomControl: false });
+  L.control.zoom({ position: 'bottomleft' }).addTo(map);
+  L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map);
+  new ResizeObserver(() => map.invalidateSize()).observe(container);
+
+  // Puts a point in the middle of the part of the map that the form does not cover.
+  const show = (latlng, zoom) => {
+    const covered = window.matchMedia('(min-width: 1081px)').matches ? panel.offsetWidth : 0;
+    const middle = map.project(latlng, zoom).add([covered / 2, 0]);
+    map.setView(map.unproject(middle, zoom), zoom);
+  };
+  show(L.latLng(center), hasPosition ? 16 : 13);
+
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -57,6 +87,9 @@
   }
 
   map.on('click', (event) => place(event.latlng));
+
+  const goTo = root.querySelector('[data-go-to-pin]');
+  goTo.addEventListener('click', () => show(marker ? marker.getLatLng() : L.latLng(center), 16));
 
   clearButton.addEventListener('click', () => {
     if (marker) {

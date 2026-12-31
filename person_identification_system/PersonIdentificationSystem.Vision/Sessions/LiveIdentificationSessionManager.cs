@@ -30,7 +30,24 @@ public sealed class LiveIdentificationSessionManager(
 
     private readonly ConcurrentDictionary<Guid, Session> _sessions = new();
 
+    // One gate per camera: opening a source takes seconds, and until then the session is not listed.
+    private readonly ConcurrentDictionary<Guid, object> _cameraGates = new();
+
     public Guid StartSession(string videoSource, Guid? cameraId = null, string? label = null)
+    {
+        if (cameraId is not { } id)
+        {
+            return OpenSession(videoSource, null, label);
+        }
+
+        // A camera is connected to once: whoever asks while it is opening waits and gets the same session.
+        lock (_cameraGates.GetOrAdd(id, _ => new object()))
+        {
+            return FindRunningSession(id) ?? OpenSession(videoSource, id, label);
+        }
+    }
+
+    private Guid OpenSession(string videoSource, Guid? cameraId, string? label)
     {
         var frameSource = frameSourceFactory.Open(videoSource);
 

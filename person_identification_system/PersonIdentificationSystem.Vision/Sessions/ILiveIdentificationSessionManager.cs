@@ -8,7 +8,10 @@ namespace PersonIdentificationSystem.Vision.Sessions;
 /// </summary>
 public interface ILiveIdentificationSessionManager
 {
-    /// <summary>Opens <paramref name="videoSource"/> and starts identifying in the background. Throws if the source cannot be opened.</summary>
+    /// <summary>
+    /// Opens <paramref name="videoSource"/> and starts identifying in the background. Throws if the source cannot be opened.
+    /// A camera that already has a running session, or is being opened, is not connected to again: that session is returned.
+    /// </summary>
     Guid StartSession(string videoSource, Guid? cameraId = null, string? label = null);
 
     /// <summary>The session that is running for this camera, or null when there is none.</summary>

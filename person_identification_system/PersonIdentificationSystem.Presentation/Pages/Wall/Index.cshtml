@@ -1,0 +1,69 @@
+@page
+@model PersonIdentificationSystem.Presentation.Pages.Wall.IndexModel
+@{
+    ViewData["Title"] = "Camera wall";
+}
+
+<div class="wall" data-wall>
+    <header class="wall__bar">
+        <div>
+            <h1 class="page__title">Camera wall</h1>
+            <p class="muted">Video from every camera. Recognized names appear under each picture.</p>
+        </div>
+        <div class="wall__actions">
+            <label class="wall__columns">
+                Columns
+                <select class="input" data-columns>
+                    <option value="">Auto</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                </select>
+            </label>
+            <button type="button" class="btn btn-secondary" data-start-all>Start all</button>
+            <button type="button" class="btn btn-secondary" data-fullscreen>Full screen</button>
+        </div>
+    </header>
+
+    @if (Model.Cameras.Count == 0)
+    {
+        <div class="card">
+            <div class="empty-state">
+                <div class="empty-state__title">No camera is registered yet</div>
+                <p><a class="link-accent" asp-page="/Cameras/Index">Add one on the Cameras page.</a></p>
+            </div>
+        </div>
+    }
+
+    <div class="wall__grid" data-grid>
+        @foreach (var camera in Model.Cameras)
+        {
+            <article class="tile" data-tile data-camera-id="@camera.Id" data-monitored="@(camera.Monitored ? "true" : "false")">
+                <div class="tile__stage">
+                    <img class="tile__video" alt="Video from @camera.Name" hidden />
+                    <div class="tile__message">
+                        <span data-message role="status">@(camera.Monitored ? "Connecting…" : "Not watched. Start it to see the video.")</span>
+                        <button type="button" class="btn btn-primary btn-sm" data-start hidden="@camera.Monitored">Start</button>
+                    </div>
+                </div>
+                <footer class="tile__foot">
+                    <div class="tile__who">
+                        <h2>@camera.Name</h2>
+                        <div class="tile__faces" data-faces></div>
+                    </div>
+                    <span class="badge badge-neutral" data-state>Stopped</span>
+                    @if (!camera.Monitored)
+                    {
+                        <button type="button" class="btn btn-secondary btn-sm" data-stop hidden>Stop</button>
+                    }
+                    <button type="button" class="btn btn-secondary btn-sm" data-enlarge aria-pressed="false">Enlarge</button>
+                </footer>
+            </article>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/camera-wall.js" asp-append-version="true"></script>
+}

@@ -1,27 +1,53 @@
 @page "{id:guid}"
+@using System.Globalization
 @using PersonIdentificationSystem.Domain.Cameras
 @model PersonIdentificationSystem.Presentation.Pages.Cameras.EditModel
 @{
     ViewData["Title"] = "Edit " + Model.Camera.Name;
+    var inv = CultureInfo.InvariantCulture;
+    var statusBadge = Model.Camera.Status switch
+    {
+        CameraStatus.Online => "badge-success",
+        CameraStatus.Failed => "badge-danger",
+        CameraStatus.Connecting => "badge-warning",
+        _ => "badge-neutral",
+    };
+    var kindName = Model.Camera.Kind switch
+    {
+        CameraKind.Rtsp => "RTSP stream",
+        CameraKind.HttpStream => "HTTP stream",
+        CameraKind.VideoFile => "Video file",
+        _ => "Webcam",
+    };
 }
 
-<div class="page">
-    <nav class="crumbs" aria-label="Breadcrumb">
-        <a class="link-accent" asp-page="/Cameras/Index">Cameras</a>
-        <span aria-hidden="true">/</span>
-        <span>@Model.Camera.Name</span>
-    </nav>
+<div class="map-screen is-placing" data-camera-edit>
+    <div class="map-screen__map" data-map-picker
+         data-lat-input="@Model.MapPicker.LatitudeInputId" data-lon-input="@Model.MapPicker.LongitudeInputId"
+         data-center-lat="@Model.MapPicker.CenterLatitude.ToString(inv)"
+         data-center-lon="@Model.MapPicker.CenterLongitude.ToString(inv)"
+         data-has-position="@(Model.MapPicker.HasPosition ? "true" : "false")"
+         role="application" aria-label="Position of the camera on the map"></div>
 
-    <div class="page__header">
-        <div>
-            <h1 class="page__title">Edit camera</h1>
-            <p class="page__subtitle">Now: <span class="mono">@Model.Camera.Source</span> (@Model.Camera.Kind)@(Model.Camera.HasCredentials ? ", with a saved user name and password" : "")</p>
+    <header class="map-screen__bar map-screen__bar--compact">
+        <a class="btn btn-secondary btn-sm" asp-page="/Cameras/Index" aria-label="Back to all cameras">&lsaquo; Cameras</a>
+        <h1 title="@Model.Camera.Name">@Model.Camera.Name</h1>
+        <span class="badge @statusBadge">@Model.Camera.Status</span>
+        <div class="camera-source" title="@Model.Camera.Source">
+            <span>@kindName</span>
+            <span class="mono">@Model.Camera.Source</span>
         </div>
-    </div>
+        @if (Model.Camera.HasCredentials)
+        {
+            <span class="badge badge-neutral" title="A user name and password are saved with the address. They are never shown.">credentials saved</span>
+        }
+    </header>
 
-    <section class="card" aria-labelledby="editTitle">
-        <h2 class="card__title" id="editTitle">Details</h2>
-        <form method="post" novalidate>
+    <aside class="map-screen__side" aria-labelledby="editTitle">
+        <div class="map-screen__heading">
+            <h2 class="card__title" id="editTitle">Edit camera</h2>
+        </div>
+        <form method="post" novalidate class="camera-form">
             <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
             <div class="field">
                 <label class="field__label" asp-for="Input.Name">Name</label>
@@ -35,20 +61,60 @@
             </div>
             <div class="field">
                 <label class="field__label" asp-for="Input.Kind">New source kind</label>
-                <select class="input" asp-for="Input.Kind">
+                <select class="input" asp-for="Input.Kind" data-camera-kind>
                     <option value="@CameraKind.Webcam">Webcam (device number)</option>
                     <option value="@CameraKind.Rtsp">RTSP stream</option>
                     <option value="@CameraKind.HttpStream">HTTP stream</option>
                     <option value="@CameraKind.VideoFile">Video file on the server</option>
                 </select>
             </div>
-            <div class="field">
-                <label class="field__label" asp-for="Input.Address">New address</label>
-                <input class="input" asp-for="Input.Address" autocomplete="off" spellcheck="false" aria-describedby="addressHint" />
-                <div class="field__hint" id="addressHint">Leave empty to keep the source. A user name and password go in the URL, like http://user:password@192.168.1.17:8080/video, and are never shown again. A new source sets the camera offline until it is checked, and stops its live sessions.</div>
-                <span class="field-validation-error" asp-validation-for="Input.Address"></span>
+            <div data-camera-source>
+                <div data-for="Rtsp HttpStream">
+                    <div class="field">
+                        <label class="field__label" asp-for="Input.Host">New IP address</label>
+                        <input class="input" asp-for="Input.Host" data-part="host" autocomplete="off" spellcheck="false" placeholder="e.g. 192.168.1.17" />
+                    </div>
+                    <div class="camera-form__pair">
+                    <div class="field">
+                        <label class="field__label" asp-for="Input.Port">Port</label>
+                        <input class="input" asp-for="Input.Port" data-part="port" inputmode="numeric" autocomplete="off" />
+                    </div>
+                    <div class="field">
+                        <label class="field__label" asp-for="Input.Path">Path</label>
+                        <input class="input" asp-for="Input.Path" data-part="path" autocomplete="off" spellcheck="false" />
+                    </div>
+                    </div>
+                    <div class="camera-form__pair">
+                    <div class="field">
+                        <label class="field__label" asp-for="Input.UserName">User name</label>
+                        <input class="input" asp-for="Input.UserName" data-part="user" autocomplete="off" spellcheck="false" />
+                    </div>
+                    <div class="field">
+                        <label class="field__label" asp-for="Input.Password">Password</label>
+                        <input class="input" asp-for="Input.Password" type="password" autocomplete="new-password" />
+                    </div>
+                    </div>
+                    <div class="field">
+                        <div class="camera-form__url mono" data-url-preview></div>
+                        <div class="field__hint">To change the source, fill in the IP address, and the user name and password again if the camera asks for them. Saved passwords are never shown. A new source sets the camera offline until it is checked, and stops its live sessions.</div>
+                    </div>
+                </div>
+                <div data-for="Webcam VideoFile">
+                    <div class="field">
+                        <label class="field__label" asp-for="Input.Address">New device number or file path</label>
+                        <input class="input" asp-for="Input.Address" autocomplete="off" spellcheck="false" />
+                        <div class="field__hint">A webcam is a number such as 0. A video is the path of the file on the server. Leave empty to keep the source.</div>
+                    </div>
+                </div>
             </div>
-            <partial name="_MapPicker" model="Model.MapPicker" />
+            <div class="field">
+                <span class="field__label">Position on the map</span>
+                <div class="camera-form__position">
+                    <span class="field__hint" data-map-text role="status">Click the map to place the camera.</span>
+                    <button type="button" class="btn btn-secondary btn-sm" data-map-clear>Clear</button>
+                </div>
+                <div class="field__hint">Click the map or drag the pin to move the camera.</div>
+            </div>
             <input type="hidden" asp-for="Input.Latitude" />
             <input type="hidden" asp-for="Input.Longitude" />
             <div class="field">
@@ -61,7 +127,12 @@
             <button type="submit" class="btn btn-primary">Save</button>
             <a class="btn btn-secondary" asp-page="/Cameras/Index">Cancel</a>
         </form>
-    </section>
+    </aside>
+
+    <div class="map-screen__tools" role="group" aria-label="Map view">
+        <button type="button" class="btn btn-secondary" data-go-to-pin>Go to camera</button>
+        <button type="button" class="btn btn-secondary" data-fullscreen aria-pressed="false">Full screen</button>
+    </div>
 </div>
 
 @section Head {
@@ -71,4 +142,5 @@
 @section Scripts {
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script src="~/js/camera-map.js" asp-append-version="true"></script>
+    <script src="~/js/camera-source.js" asp-append-version="true"></script>
 }

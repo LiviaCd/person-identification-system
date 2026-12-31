@@ -57,14 +57,22 @@ public sealed class EditModel(ISender sender) : PageModel
             ModelState.AddModelError(string.Empty, "The position on the map is not valid. Pick it again.");
         }
 
+        // A network camera gets its URL from the separate fields; the others have one address.
+        var address = string.IsNullOrWhiteSpace(Input.Address) ? null : Input.Address;
+        if (Input.Kind is CameraKind.Rtsp or CameraKind.HttpStream
+            && !CameraSourceInput.TryBuildUrl(Input.Kind, Input.Host, Input.Port, Input.Path, Input.UserName, Input.Password, out address, out var sourceError))
+        {
+            ModelState.AddModelError(string.Empty, sourceError!);
+        }
+
         if (ModelState.IsValid)
         {
-            // An empty address keeps the source the camera has now.
-            var newSource = !string.IsNullOrWhiteSpace(Input.Address);
+            // No address keeps the source the camera has now.
+            var newSource = address is not null;
             try
             {
                 await sender.Send(
-                    new UpdateCameraCommand(id, Input.Name, Input.Location, newSource ? Input.Kind : null, newSource ? Input.Address : null, Input.Monitored, latitude, longitude),
+                    new UpdateCameraCommand(id, Input.Name, Input.Location, newSource ? Input.Kind : null, address, Input.Monitored, latitude, longitude),
                     cancellationToken);
                 return RedirectToPage("/Cameras/Index");
             }
@@ -118,8 +126,23 @@ public sealed class EditModel(ISender sender) : PageModel
 
         public CameraKind Kind { get; set; }
 
+        /// <summary>The device number of a webcam or the path of a video file.</summary>
         [StringLength(500)]
         public string? Address { get; set; }
+
+        [StringLength(253)]
+        public string? Host { get; set; }
+
+        public string? Port { get; set; }
+
+        [StringLength(200)]
+        public string? Path { get; set; }
+
+        [StringLength(100)]
+        public string? UserName { get; set; }
+
+        [StringLength(100)]
+        public string? Password { get; set; }
 
         public bool Monitored { get; set; }
 

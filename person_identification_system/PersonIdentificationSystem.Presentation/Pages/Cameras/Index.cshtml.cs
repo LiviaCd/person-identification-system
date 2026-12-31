@@ -130,6 +130,7 @@ public sealed class IndexModel(ISender sender) : PageModel
             .Where(c => c.Latitude is not null && c.Longitude is not null)
             .Select(c => new
             {
+                id = c.Id,
                 name = c.Name,
                 status = c.Status.ToString(),
                 monitored = c.Monitored,
@@ -137,8 +138,6 @@ public sealed class IndexModel(ISender sender) : PageModel
                 longitude = c.Longitude,
                 editUrl = CanChange ? Url.Page("/Cameras/Edit", new { id = c.Id }) : null,
             }));
-
-    public bool HasPositions => Cameras.Any(c => c.Latitude is not null && c.Longitude is not null);
 
     public MapPickerModel MapPicker => MapPickerModel.For(
         "NewCamera_Latitude",
