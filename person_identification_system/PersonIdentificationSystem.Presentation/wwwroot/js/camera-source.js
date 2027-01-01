@@ -27,7 +27,7 @@
     const user = value('user');
     preview.textContent = host
       ? `${network.scheme}://${user ? `${user}:••••@` : ''}${host}:${value('port') || network.port}/${(value('path') || network.path).replace(/^\/+/, '')}`
-      : 'Leave these fields empty to keep the current source.';
+      : preview.dataset.emptyText;
   };
 
   kind.addEventListener('change', update);

@@ -1,0 +1,17 @@
+@model PersonIdentificationSystem.Application.Cameras.CameraDto
+@* The icon buttons of one table row, like those of a person. *@
+<div class="row-actions">
+    <form method="post" asp-page-handler="Check" asp-route-id="@Model.Id">
+        <button type="submit" class="btn btn-secondary btn-sm btn-icon" aria-label="Check @Model.Name" title="Check">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4" /></svg>
+        </button>
+    </form>
+    <a class="btn btn-secondary btn-sm btn-icon" asp-page="/Cameras/Edit" asp-route-id="@Model.Id" aria-label="Edit @Model.Name" title="Edit">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" /></svg>
+    </a>
+    <form method="post" asp-page-handler="Delete" asp-route-id="@Model.Id" data-confirm="Remove @Model.Name? Live sessions of this camera are stopped.">
+        <button type="submit" class="btn btn-danger btn-sm btn-icon" aria-label="Delete @Model.Name" title="Delete">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+        </button>
+    </form>
+</div>

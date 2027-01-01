@@ -6,7 +6,6 @@
 @{
     ViewData["Title"] = "Cameras";
     var inv = CultureInfo.InvariantCulture;
-    var registering = Model.CanChange && !ViewData.ModelState.IsValid;
     string Badge(CameraStatus status) => status switch
     {
         CameraStatus.Online => "badge-success",
@@ -16,7 +15,7 @@
     };
 }
 
-<div class="map-screen" data-cameras-page data-cameras="@Model.OverviewJson" data-registering="@(registering ? "true" : "false")"
+<div class="map-screen" data-cameras-page data-cameras="@Model.OverviewJson"
      data-center-lat="@Model.MapPicker.CenterLatitude.ToString(inv)" data-center-lon="@Model.MapPicker.CenterLongitude.ToString(inv)">
     <div class="map-screen__map" data-map role="application" aria-label="Map of cameras"></div>
 
@@ -25,6 +24,11 @@
             <h1>Cameras</h1>
             <div class="muted">@Model.Cameras.Count registered</div>
         </div>
+        <div class="people-search camera-search" role="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4" /></svg>
+            <input class="input" type="search" data-camera-search aria-label="Search cameras" placeholder="Camera, zone or street address" autocomplete="off" />
+            <kbd aria-hidden="true">/</kbd>
+        </div>
         <div class="chips" role="group" aria-label="Show cameras with status">
             <button type="button" class="chip is-active" data-status="" aria-pressed="true">All<span class="chip__count">@Model.Cameras.Count</span></button>
             @foreach (var group in Model.Cameras.GroupBy(c => c.Status).OrderBy(g => g.Key))
@@ -32,9 +36,19 @@
                 <button type="button" class="chip" data-status="@group.Key" aria-pressed="false">@group.Key<span class="chip__count">@group.Count()</span></button>
             }
         </div>
+        <div class="view-switch" role="group" aria-label="Show cameras as" data-view-switch>
+            <button type="button" data-view="map" aria-pressed="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2V6Zm6-2v14m6-12v14" /></svg>
+                Map
+            </button>
+            <button type="button" data-view="table" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+                Table
+            </button>
+        </div>
         @if (Model.CanChange)
         {
-            <button type="button" class="btn btn-primary" data-register-open>Add camera</button>
+            <a class="btn btn-primary" asp-page="/Cameras/Create">Add camera</a>
         }
     </header>
 
@@ -55,9 +69,16 @@
                     <p>@(Model.CanChange ? "Use Add camera to register the first one." : "An administrator can register cameras.")</p>
                 </div>
             }
+            <div class="alert alert-success section-gap" data-place-info role="status" hidden></div>
+            <div class="empty-state" data-no-match role="status" hidden>
+                <div class="empty-state__title">No camera matches</div>
+                <p>If this is a street address, press Enter to find it on the map. The text is then sent to OpenStreetMap.</p>
+                <button type="button" class="btn btn-secondary btn-sm" data-find-address>Find address on the map</button>
+            </div>
             @foreach (var camera in Model.Cameras)
             {
-                <article class="camera-card" data-camera="@camera.Id" data-camera-status="@camera.Status">
+                <article class="camera-card" data-camera="@camera.Id" data-camera-status="@camera.Status"
+                         data-search="@camera.Name @Model.Zones.FirstOrDefault(z => z.Id == camera.ZoneId)?.Path @camera.Kind @camera.Source">
                     @if (camera.Latitude is not null && camera.Longitude is not null)
                     {
                         <button type="button" class="camera-card__name" data-locate title="Show on the map">@camera.Name</button>
@@ -66,10 +87,6 @@
                     {
                         <div class="camera-card__name">@camera.Name</div>
                         <div class="camera-card__meta">Not on the map, it has no position.</div>
-                    }
-                    @if (!string.IsNullOrWhiteSpace(camera.Location))
-                    {
-                        <div class="camera-card__meta">@camera.Location</div>
                     }
                     @if (Model.Zones.FirstOrDefault(z => z.Id == camera.ZoneId) is { } zone)
                     {
@@ -93,100 +110,92 @@
                     }
                     @if (Model.CanChange)
                     {
-                        <div class="camera-card__actions">
-                            <form method="post" asp-page-handler="Check" asp-route-id="@camera.Id">
-                                <button type="submit" class="btn btn-secondary btn-sm">Check</button>
-                            </form>
-                            <a class="btn btn-secondary btn-sm" asp-page="/Cameras/Edit" asp-route-id="@camera.Id">Edit</a>
-                            <form method="post" asp-page-handler="Delete" asp-route-id="@camera.Id" data-confirm="Remove @camera.Name? Live sessions of this camera are stopped.">
-                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
-                            </form>
-                        </div>
+                        <partial name="_CameraActions" model="camera" />
                     }
                 </article>
             }
         </div>
     </aside>
 
-    @if (Model.CanChange)
-    {
-        <aside class="map-screen__side" aria-labelledby="registerTitle" data-register-panel hidden>
-            <div class="map-screen__heading">
-                <h2 class="card__title" id="registerTitle">Register a camera</h2>
-                <button type="button" class="btn btn-secondary btn-sm" data-register-close>Cancel</button>
-            </div>
-        <form method="post" novalidate class="camera-form">
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
-            <div class="field">
-                <label class="field__label" asp-for="NewCamera.Name">Name</label>
-                <input class="input" asp-for="NewCamera.Name" placeholder="e.g. Main entrance" autocomplete="off" />
-                <span class="field-validation-error" asp-validation-for="NewCamera.Name"></span>
-            </div>
-            <div class="field">
-                <label class="field__label" asp-for="NewCamera.Kind">Kind</label>
-                <select class="input" asp-for="NewCamera.Kind">
-                    <option value="@CameraKind.Webcam">Webcam (device number)</option>
-                    <option value="@CameraKind.Rtsp">RTSP stream</option>
-                    <option value="@CameraKind.HttpStream">HTTP stream</option>
-                    <option value="@CameraKind.VideoFile">Video file on the server</option>
-                </select>
-            </div>
-            <div class="field">
-                <label class="field__label" asp-for="NewCamera.Address">Address</label>
-                <input class="input" asp-for="NewCamera.Address" autocomplete="off" spellcheck="false" aria-describedby="addressHint" />
-                <div class="field__hint" id="addressHint">A number such as 0, a URL such as rtsp://10.0.0.5/stream, or a file path. A password in the URL is never shown again.</div>
-                <span class="field-validation-error" asp-validation-for="NewCamera.Address"></span>
-            </div>
-            <div class="field">
-                <label class="field__label" asp-for="NewCamera.Location">Location</label>
-                <input class="input" asp-for="NewCamera.Location" placeholder="Optional" autocomplete="off" />
-                <span class="field-validation-error" asp-validation-for="NewCamera.Location"></span>
-            </div>
-                @if (User.IsAccessControl())
-            {
-                <div class="field">
-                    <label class="field__label" asp-for="NewCamera.ZoneId">Zone</label>
-                    <select class="input" asp-for="NewCamera.ZoneId">
-                        <option value="">Choose a zone</option>
-                        @foreach (var zone in Model.Zones)
+    <section class="camera-table" aria-label="Cameras as a table">
+        @if (Model.SuccessMessage is not null)
+        {
+            <div class="alert alert-success section-gap" role="status">@Model.SuccessMessage</div>
+        }
+        @if (Model.ErrorMessage is not null)
+        {
+            <div class="alert alert-danger section-gap" role="alert">@Model.ErrorMessage</div>
+        }
+        <div class="empty-state" data-no-match role="status" hidden>
+            <div class="empty-state__title">No camera matches</div>
+            <p>Try another name, or press Enter to look for a street address on the map.</p>
+        </div>
+        @if (Model.Cameras.Count == 0)
+        {
+            <div class="empty-state"><div class="empty-state__title">No camera is registered yet</div></div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data">
+                    <thead>
+                        <tr>
+                            <th scope="col">Camera</th>
+                            <th scope="col">Status</th>
+                            @if (User.IsAccessControl())
+                            {
+                                <th scope="col">Zone</th>
+                            }
+                            <th scope="col">On the map</th>
+                            @if (Model.CanChange)
+                            {
+                                <th scope="col" class="cell-actions">Actions</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var camera in Model.Cameras)
                         {
-                            <option value="@zone.Id">@zone.Path</option>
+                            var zone = Model.Zones.FirstOrDefault(z => z.Id == camera.ZoneId);
+                            <tr data-camera="@camera.Id" data-camera-status="@camera.Status" data-search="@camera.Name @zone?.Path @camera.Kind @camera.Source">
+                                <td class="cell-primary">
+                                    <span class="person-cell">
+                                        <span class="camera-cell__icon" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24"><path d="M3 7h12v10H3zM15 10.5 21 7v10l-6-3.5" /></svg>
+                                        </span>
+                                        <span class="person-cell__text">
+                                            <span class="person-cell__name">@camera.Name</span>
+                                            <span class="person-cell__meta">@camera.Kind, <span class="mono">@camera.Source</span></span>
+                                        </span>
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge @Badge(camera.Status)">@camera.Status</span>
+                                    @if (camera.Monitored)
+                                    {
+                                        <span class="badge badge-neutral" title="Vision watches this camera all the time.">monitored</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(camera.LastError))
+                                    {
+                                        <div class="person-cell__meta">@camera.LastError</div>
+                                    }
+                                </td>
+                                @if (User.IsAccessControl())
+                                {
+                                    <td>@zone?.Path@(camera.Direction is { } direction ? $", {direction.ToString().ToLowerInvariant()}" : null)</td>
+                                }
+                                <td>@(camera.Latitude is not null && camera.Longitude is not null ? "Yes" : "No")</td>
+                                @if (Model.CanChange)
+                                {
+                                    <td class="cell-actions"><partial name="_CameraRowActions" model="camera" /></td>
+                                }
+                            </tr>
                         }
-                    </select>
-                    @if (Model.Zones.Count == 0)
-                    {
-                        <div class="field__hint"><a class="link-accent" asp-page="/Zones/Index">Add a zone</a> first.</div>
-                    }
-                </div>
-                <div class="field">
-                    <label class="field__label" asp-for="NewCamera.Direction">Direction</label>
-                    <select class="input" asp-for="NewCamera.Direction">
-                        <option value="">Not specified</option>
-                        <option value="@CameraDirection.Entry">Entry</option>
-                        <option value="@CameraDirection.Exit">Exit</option>
-                    </select>
-                </div>
-            }
-            <div class="field">
-                    <span class="field__label">Position on the map</span>
-                    <div class="camera-form__position">
-                        <span class="field__hint" data-map-text role="status">Click the map to place the camera.</span>
-                        <button type="button" class="btn btn-secondary btn-sm" data-map-clear>Clear</button>
-                    </div>
-                </div>
-                <input type="hidden" asp-for="NewCamera.Latitude" />
-                <input type="hidden" asp-for="NewCamera.Longitude" />
-                <div class="field">
-                    <label class="field__label">
-                        <input type="checkbox" asp-for="NewCamera.Monitored" />
-                        Watch this camera all the time
-                    </label>
-                    <div class="field__hint">Vision then identifies faces in this camera without anyone opening the Live page. Off by default.</div>
-                </div>
-                <button type="submit" class="btn btn-primary btn-block">Register camera</button>
-            </form>
-        </aside>
-    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
 
     <div class="map-screen__tools" role="group" aria-label="Map view">
         <button type="button" class="btn btn-secondary" data-toggle-list aria-pressed="true">List</button>

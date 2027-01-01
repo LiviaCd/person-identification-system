@@ -1,0 +1,32 @@
+@page
+@model PersonIdentificationSystem.Presentation.Pages.Cameras.CreateModel
+@{
+    ViewData["Title"] = "Add camera";
+}
+
+<div class="page page--camera">
+    <div class="page__header">
+        <div>
+            <h1 class="page__title">Add camera</h1>
+            <a class="link-accent" asp-page="/Cameras/Index">&larr; Back to cameras</a>
+        </div>
+    </div>
+
+    <form method="post" novalidate class="camera-form" data-camera-edit>
+        <partial name="_CameraFields" model="Model" />
+        <div class="camera-form__actions">
+            <a class="btn btn-secondary" asp-page="/Cameras/Index">Cancel</a>
+            <button type="submit" class="btn btn-primary">Register camera</button>
+        </div>
+    </form>
+</div>
+
+@section Head {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+}
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script src="~/js/camera-map.js" asp-append-version="true"></script>
+    <script src="~/js/camera-source.js" asp-append-version="true"></script>
+}

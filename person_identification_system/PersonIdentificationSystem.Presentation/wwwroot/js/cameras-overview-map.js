@@ -1,5 +1,5 @@
 // The Cameras page: every camera with a position on a full-page map, coloured by its status, with
-// the list beside it. While a camera is being registered, a click on the map places it.
+// the list beside it.
 // Names come from users: they go into the page as text, never as HTML.
 (() => {
   const root = document.querySelector('[data-cameras-page]');
@@ -13,7 +13,6 @@
   };
 
   const listPanel = find('[data-list-panel]');
-  const registerPanel = find('[data-register-panel]');
   const listToggle = find('[data-toggle-list]');
   const bar = find('.map-screen__bar');
   const keepTop = () => root.style.setProperty('--trace-top', `${bar.offsetHeight}px`);
@@ -26,8 +25,7 @@
   // The room the floating panels take, so that pins are never placed under them.
   function padding() {
     const floating = window.matchMedia('(min-width: 1081px)').matches;
-    const panel = registerPanel && !registerPanel.hidden ? registerPanel : listPanel;
-    const panelWidth = floating ? panel.offsetWidth : 0;
+    const panelWidth = floating ? listPanel.offsetWidth : 0;
     return {
       paddingTopLeft: [floating ? 200 : 40, (floating ? bar.offsetHeight : 0) + 60],
       // The names open to the right of the pins, so that side gets more room.
@@ -41,42 +39,78 @@
     listToggle.setAttribute('aria-pressed', !hidden);
   });
 
-  function showRegister(open) {
-    if (!registerPanel) return;
-    registerPanel.hidden = !open;
-    listPanel.hidden = open;
-    listToggle.disabled = open;
-    root.classList.toggle('is-placing', open);
-  }
-  find('[data-register-open]')?.addEventListener('click', () => {
-    showRegister(true);
-    registerPanel.querySelector('input:not([type="hidden"])').focus();
-  });
-  find('[data-register-close]')?.addEventListener('click', () => showRegister(false));
-  showRegister(root.dataset.registering === 'true');
+  // Status filter and search: the list and the pins show the same cameras.
+  const search = find('[data-camera-search]');
+  const noMatches = [...root.querySelectorAll('[data-no-match]')];
+  const cards = [...root.querySelectorAll('[data-camera]')];
+  // Without diacritics, so "tirsitei" finds "Tîrșiței".
+  const plain = (value) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+  const placeInfo = find('[data-place-info]');
+  let status = '';
+  // Set while an address is shown on the map: the text is then a place, not a filter of the cameras.
+  let place = null;
 
+  const forgetPlace = () => {
+    place?.remove();
+    place = null;
+    placeInfo.hidden = true;
+  };
 
-  // Status filter: the list and the pins show the same cameras.
+  const applyFilters = () => {
+    const wanted = place ? '' : plain(search.value.trim());
+    let shown = 0;
+    cards.forEach((card) => {
+      const matches = (status === '' || card.dataset.cameraStatus === status) && plain(card.dataset.search).includes(wanted);
+      card.hidden = !matches;
+      shown += matches ? 1 : 0;
+      const pin = markers.get(card.dataset.camera)?.marker;
+      if (pin && matches) pin.addTo(map);
+      else pin?.remove();
+    });
+    noMatches.forEach((message) => {
+      message.hidden = shown > 0 || !cards.length;
+    });
+  };
+
   root.querySelectorAll('[data-status]').forEach((chip) => {
     chip.addEventListener('click', () => {
-      const status = chip.dataset.status;
+      status = chip.dataset.status;
       root.querySelectorAll('[data-status]').forEach((other) => {
         other.classList.toggle('is-active', other === chip);
         other.setAttribute('aria-pressed', other === chip);
       });
-      root.querySelectorAll('[data-camera]').forEach((card) => {
-        card.hidden = status !== '' && card.dataset.cameraStatus !== status;
-      });
-      markers.forEach(({ marker, camera }) => {
-        if (status === '' || camera.status === status) marker.addTo(map);
-        else marker.remove();
-      });
+      applyFilters();
     });
   });
+  // As on the Persons page, "/" goes to the search box of the table.
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== '/' || !root.classList.contains('is-table') || event.target.closest('input, textarea, select')) return;
+    event.preventDefault();
+    search.focus();
+  });
+  search.addEventListener('input', () => {
+    forgetPlace();
+    applyFilters();
+  });
+
+  // Map or table. The choice is remembered in this browser.
+  const viewButtons = [...root.querySelectorAll('[data-view]')];
+  const showView = (view) => {
+    root.classList.toggle('is-table', view === 'table');
+    viewButtons.forEach((button) => button.setAttribute('aria-pressed', button.dataset.view === view));
+    localStorage.setItem('camerasView', view);
+  };
+  let whenMapFirstShown = null;
+  viewButtons.forEach((button) => button.addEventListener('click', () => {
+    showView(button.dataset.view);
+    if (button.dataset.view === 'map') whenMapFirstShown?.();
+  }));
+  const savedView = localStorage.getItem('camerasView') === 'table' ? 'table' : 'map';
 
   const container = find('[data-map]');
   if (typeof L === 'undefined') {
-    container.textContent = 'The map could not be loaded. A camera can still be saved without a position.';
+    container.textContent = 'The map could not be loaded. The list still works.';
+    showView(savedView);
     return;
   }
 
@@ -137,8 +171,67 @@
   };
   const showAll = find('[data-fit]');
   showAll.hidden = !cameras.length;
-  showAll.addEventListener('click', fit);
+  // All of them, so a status filter is dropped first: the filtered cameras may have no position at all.
+  showAll.addEventListener('click', () => {
+    search.value = '';
+    forgetPlace();
+    find('[data-status=""]').click();
+    fit();
+  });
   fit();
+
+  // A street address is looked up only when asked for, never while typing (Nominatim's usage policy).
+  let lastSearch = 0;
+  const findAddress = async () => {
+    const text = search.value.trim();
+    if (!text || Date.now() - lastSearch < 1000) return;
+    lastSearch = Date.now();
+    showView('map');
+    map.invalidateSize();
+    const say = (message) => {
+      placeInfo.textContent = message;
+      placeInfo.hidden = false;
+    };
+    say('Searching…');
+    const bounds = map.getBounds();
+    const parameters = new URLSearchParams({
+      format: 'jsonv2',
+      limit: '1',
+      q: text,
+      viewbox: [bounds.getWest(), bounds.getNorth(), bounds.getEast(), bounds.getSouth()].join(','),
+    });
+    try {
+      const response = await fetch(`https://nominatim.openstreetmap.org/search?${parameters}`);
+      if (!response.ok) throw new Error(response.statusText);
+      const [result] = await response.json();
+      if (search.value.trim() !== text) return;
+      if (!result) {
+        say('No such address was found.');
+        return;
+      }
+      forgetPlace();
+      const at = L.latLng(Number(result.lat), Number(result.lon));
+      place = L.marker(at, { title: result.display_name }).addTo(map);
+      applyFilters();
+      const nearest = [...markers.values()]
+        .map(({ marker, camera }) => ({ camera, metres: map.distance(at, marker.getLatLng()) }))
+        .sort((a, b) => a.metres - b.metres)[0];
+      const distance = (metres) => (metres < 1000 ? `${Math.round(metres)} m` : `${(metres / 1000).toFixed(1)} km`);
+      say(`${result.display_name}. ${nearest ? `Nearest camera: ${nearest.camera.name}, ${distance(nearest.metres)}.` : 'No camera has a position yet.'}`);
+      map.setView(at, 17);
+    } catch {
+      say('The address search is not available.');
+    }
+  };
+  find('[data-find-address]').addEventListener('click', findAddress);
+
+  // Enter goes to the first camera found that is on the map; with no camera found, it looks for an address.
+  search.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    const found = cards.filter((card) => !card.hidden);
+    if (place || !found.length) findAddress();
+    else found.find((card) => markers.has(card.dataset.camera))?.querySelector('[data-locate]')?.click();
+  });
 
   root.querySelectorAll('[data-locate]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -152,42 +245,13 @@
     });
   });
 
-  // Placing a new camera
-  if (!registerPanel) return;
-
-  const latInput = document.getElementById('NewCamera_Latitude');
-  const lonInput = document.getElementById('NewCamera_Longitude');
-  const text = find('[data-map-text]');
-  let pin = null;
-
-  const write = (latlng) => {
-    // The server reads these with a dot as the decimal sign, whatever the language of the browser.
-    latInput.value = latlng ? latlng.lat.toFixed(6) : '';
-    lonInput.value = latlng ? latlng.lng.toFixed(6) : '';
-    text.textContent = latlng ? `${latInput.value}, ${lonInput.value}` : 'Click the map to place the camera.';
-  };
-  const place = (latlng) => {
-    if (pin) {
-      pin.setLatLng(latlng);
-    } else {
-      pin = L.marker(latlng, { draggable: true, title: 'New camera' }).addTo(map);
-      pin.on('dragend', () => write(pin.getLatLng()));
-    }
-    write(pin.getLatLng());
-  };
-  const clear = () => {
-    pin?.remove();
-    pin = null;
-    write(null);
-  };
-
-  const lat = Number.parseFloat(latInput.value);
-  const lon = Number.parseFloat(lonInput.value);
-  if (Number.isFinite(lat) && Number.isFinite(lon)) place(L.latLng(lat, lon));
-
-  map.on('click', (event) => {
-    if (!registerPanel.hidden) place(event.latlng);
-  });
-  find('[data-map-clear]').addEventListener('click', clear);
-  find('[data-register-close]').addEventListener('click', clear);
+  // The pins were fitted while the map was visible. Coming from the table, they are fitted again once it has a size.
+  showView(savedView);
+  if (savedView === 'table') {
+    whenMapFirstShown = () => {
+      whenMapFirstShown = null;
+      map.invalidateSize();
+      fit();
+    };
+  }
 })();

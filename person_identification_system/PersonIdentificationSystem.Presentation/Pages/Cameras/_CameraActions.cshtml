@@ -1,0 +1,11 @@
+@model PersonIdentificationSystem.Application.Cameras.CameraDto
+
+<div class="camera-card__actions">
+    <form method="post" asp-page-handler="Check" asp-route-id="@Model.Id">
+        <button type="submit" class="btn btn-secondary btn-sm" aria-label="Check @Model.Name">Check</button>
+    </form>
+    <a class="btn btn-secondary btn-sm" asp-page="/Cameras/Edit" asp-route-id="@Model.Id" aria-label="Edit @Model.Name">Edit</a>
+    <form method="post" asp-page-handler="Delete" asp-route-id="@Model.Id" data-confirm="Remove @Model.Name? Live sessions of this camera are stopped.">
+        <button type="submit" class="btn btn-danger btn-sm" aria-label="Delete @Model.Name">Delete</button>
+    </form>
+</div>

@@ -1,0 +1,153 @@
+@using PersonIdentificationSystem.Domain.Cameras
+@using PersonIdentificationSystem.Presentation.Auth
+@model PersonIdentificationSystem.Presentation.Pages.Cameras.CameraFormModel
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+<div class="camera-layout">
+    <div class="camera-layout__fields">
+        <section class="card" aria-labelledby="cameraSection">
+            <h2 class="card__title" id="cameraSection">1. Camera</h2>
+            <div class="camera-form__pair">
+                <div class="field">
+                    <label class="field__label" asp-for="Input.Name">Name</label>
+                    <input class="input" asp-for="Input.Name" autocomplete="off" autofocus />
+                    <span class="field-validation-error" asp-validation-for="Input.Name"></span>
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="Input.Kind">@(Model.IsNew ? "Kind" : "New source kind")</label>
+                    <select class="input" asp-for="Input.Kind" data-camera-kind>
+                        <option value="@CameraKind.Webcam">Webcam</option>
+                        <option value="@CameraKind.Rtsp">RTSP stream</option>
+                        <option value="@CameraKind.HttpStream">HTTP stream</option>
+                        <option value="@CameraKind.VideoFile">Video file on the server</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <section class="card" aria-labelledby="connectionSection" data-camera-source>
+            <h2 class="card__title" id="connectionSection">2. Connection</h2>
+            <div data-for="Rtsp HttpStream">
+                <div class="field">
+                    <label class="field__label" asp-for="Input.Host">@(Model.IsNew ? "IP address" : "New IP address")</label>
+                    <input class="input" asp-for="Input.Host" data-part="host" autocomplete="off" spellcheck="false" placeholder="e.g. 192.168.1.17" />
+                </div>
+                <div class="camera-form__pair">
+                <div class="field">
+                    <label class="field__label" asp-for="Input.Port">Port</label>
+                    <input class="input" asp-for="Input.Port" data-part="port" inputmode="numeric" autocomplete="off" />
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="Input.Path">Path</label>
+                    <input class="input" asp-for="Input.Path" data-part="path" autocomplete="off" spellcheck="false" />
+                </div>
+                </div>
+                <div class="camera-form__pair">
+                <div class="field">
+                    <label class="field__label" asp-for="Input.UserName">User name</label>
+                    <input class="input" asp-for="Input.UserName" data-part="user" autocomplete="off" spellcheck="false" />
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="Input.Password">Password</label>
+                    <input class="input" asp-for="Input.Password" type="password" autocomplete="new-password" />
+                </div>
+                </div>
+                <div class="field">
+                    <div class="camera-form__url mono" data-url-preview data-empty-text="@(Model.IsNew ? "Enter the IP address of the camera." : "Leave these fields empty to keep the current source.")"></div>
+                    <div class="field__hint">@(Model.IsNew ? "Fill in the IP address, and the user name and password if the camera asks for them. Saved passwords are never shown." : "To change the source, fill in the IP address, and the user name and password again if the camera asks for them. Saved passwords are never shown. A new source sets the camera offline until it is checked, and stops its live sessions.")</div>
+                </div>
+            </div>
+            <div data-for="Webcam VideoFile">
+                <div class="field">
+                    <label class="field__label" asp-for="Input.Address">@(Model.IsNew ? "Device number or file path" : "New device number or file path")</label>
+                    <input class="input" asp-for="Input.Address" autocomplete="off" spellcheck="false" />
+                    <div class="field__hint">A webcam is a number such as 0. A video is the path of the file on the server.@(Model.IsNew ? "" : " Leave empty to keep the source.")</div>
+                </div>
+            </div>
+        </section>
+
+        @if (User.IsAccessControl())
+        {
+            <section class="card" aria-labelledby="placementSection">
+                <h2 class="card__title" id="placementSection">3. Placement</h2>
+                <div class="camera-form__pair">
+                    <div class="field">
+                            <label class="field__label" asp-for="Input.ZoneId">Zone</label>
+                            <select class="input" asp-for="Input.ZoneId">
+                                <option value="">Choose a zone</option>
+                                @foreach (var zone in Model.Zones)
+                                {
+                                    <option value="@zone.Id">@zone.Path</option>
+                                }
+                            </select>
+                            @if (Model.Zones.Count == 0)
+                            {
+                                <div class="field__hint"><a class="link-accent" asp-page="/Zones/Index">Add a zone</a> first.</div>
+                            }
+                        </div>
+                    <div class="field">
+                            <label class="field__label" asp-for="Input.Direction">Direction</label>
+                            <select class="input" asp-for="Input.Direction">
+                                <option value="">Not specified</option>
+                                <option value="@CameraDirection.Entry">Entry</option>
+                                <option value="@CameraDirection.Exit">Exit</option>
+                            </select>
+                        </div>
+                </div>
+            </section>
+        }
+
+        <div class="card">
+            <div class="field">
+                <label class="field__label">
+                    <input type="checkbox" asp-for="Input.Monitored" />
+                    Watch this camera all the time
+                </label>
+                <div class="field__hint">Vision then identifies faces in this camera without anyone opening the Live page. @(Model.IsNew ? "Off by default." : "Turning it off stops the running session.")</div>
+            </div>
+        </div>
+    </div>
+
+    <section class="card camera-layout__map" aria-labelledby="positionSection">
+        <header class="map-card__head">
+            <span class="map-card__icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="1.8"/></svg></span>
+            <div class="map-card__title">
+                <h2 class="card__title" id="positionSection">Position on the map</h2>
+                <div class="field__hint">Shows where the camera stands on the overview and trace maps.</div>
+            </div>
+            <span class="badge badge-neutral">Optional</span>
+        </header>
+
+        <div class="map-card__stage">
+            <div class="camera-map" data-map-picker
+                 data-lat-input="@Model.MapPicker.LatitudeInputId" data-lon-input="@Model.MapPicker.LongitudeInputId"
+                 data-center-lat="@Model.MapPicker.CenterLatitude.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                 data-center-lon="@Model.MapPicker.CenterLongitude.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                 role="application" aria-label="Position of the camera on the map"></div>
+
+            <div class="map-search" role="search">
+                <div class="map-search__row">
+                    <svg class="map-search__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                    <input class="map-search__input" type="search" data-map-query autocomplete="off" aria-label="Search for a place" placeholder="Search a street, building or town" />
+                    <button type="button" class="btn btn-primary btn-sm" data-map-search>Search</button>
+                </div>
+                <ul class="map-search__results" data-map-results hidden></ul>
+                <div class="map-search__status" data-map-search-status role="status"></div>
+            </div>
+        </div>
+
+        <footer class="map-card__foot">
+            <div class="map-card__position">
+                <span class="map-card__coords" data-map-text role="status">No position.</span>
+                <span class="field__hint">Click the map or drag the pin. Search text is sent to OpenStreetMap.</span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" data-map-clear hidden>Remove position</button>
+        </footer>
+    </section>
+</div>
+
+@* The map fills the position. The location is not asked for any more, but a camera that has one keeps it. *@
+<input type="hidden" asp-for="Input.Latitude" />
+<input type="hidden" asp-for="Input.Longitude" />
+<input type="hidden" asp-for="Input.Location" />
