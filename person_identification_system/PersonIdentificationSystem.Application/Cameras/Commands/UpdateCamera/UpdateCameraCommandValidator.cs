@@ -8,6 +8,7 @@ public sealed class UpdateCameraCommandValidator : AbstractValidator<UpdateCamer
     {
         RuleFor(c => c.CameraId).NotEmpty();
         RuleFor(c => c.Name).NotEmpty().MaximumLength(100);
+        RuleFor(c => c.Direction).IsInEnum();
         RuleFor(c => c.Location).MaximumLength(200);
         RuleFor(c => c.Latitude).InclusiveBetween(-90, 90);
         RuleFor(c => c.Longitude).InclusiveBetween(-180, 180);

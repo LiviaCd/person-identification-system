@@ -7,6 +7,7 @@ using PersonIdentificationSystem.Contracts.Messaging;
 using PersonIdentificationSystem.Contracts.Recognition;
 using PersonIdentificationSystem.Persistence.Outbox;
 using PersonIdentificationSystem.Domain.Common;
+using PersonIdentificationSystem.Domain.Access;
 using PersonIdentificationSystem.Domain.Cameras;
 using PersonIdentificationSystem.Domain.Identification;
 using PersonIdentificationSystem.Domain.Cases;
@@ -33,6 +34,8 @@ public static class DependencyInjection
         services.AddScoped<ICameraRepository, CameraRepository>();
         services.AddScoped<IIdentificationAttemptRepository, IdentificationAttemptRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IZoneRepository, ZoneRepository>();
+        services.AddScoped<IAccessGrantRepository, AccessGrantRepository>();
         services.AddScoped<ICaseFileRepository, CaseFileRepository>();
         services.AddScoped<IAlertOutbox, AlertOutbox>();
         services.AddScoped<IRecognitionOutbox, RecognitionOutbox>();

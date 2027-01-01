@@ -1,6 +1,7 @@
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
+using PersonIdentificationSystem.Application.Cameras;
 using PersonIdentificationSystem.Application.Cases;
 using PersonIdentificationSystem.Application.Common.Behaviors;
 using PersonIdentificationSystem.Application.Identification;
@@ -26,6 +27,7 @@ public static class DependencyInjection
 
         services.AddValidatorsFromAssembly(applicationAssembly);
 
+        services.AddScoped<CameraPlacement>();
         services.AddScoped<IdentificationWorkflow>();
         services.AddSingleton<ICameraTravelTimes, UnrestrictedCameraTravelTimes>();
 

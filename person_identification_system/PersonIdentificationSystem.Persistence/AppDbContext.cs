@@ -1,3 +1,4 @@
+using PersonIdentificationSystem.Domain.Access;
 using PersonIdentificationSystem.Domain.Organizations;
 using PersonIdentificationSystem.Application.Common.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -26,6 +27,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
 
     public DbSet<Camera> Cameras => Set<Camera>();
 
+    public DbSet<Zone> Zones => Set<Zone>();
+
+    public DbSet<AccessGrant> AccessGrants => Set<AccessGrant>();
+
     public DbSet<CaseFile> CaseFiles => Set<CaseFile>();
 
     public DbSet<IdentificationAttempt> IdentificationAttempts => Set<IdentificationAttempt>();
@@ -47,6 +52,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
         // Accounts are not filtered: signing in looks one up before the organization is known.
         modelBuilder.Entity<Person>().HasQueryFilter(e => e.OrganizationId == CurrentOrganizationId);
         modelBuilder.Entity<Camera>().HasQueryFilter(e => e.OrganizationId == CurrentOrganizationId);
+        modelBuilder.Entity<Zone>().HasQueryFilter(e => e.OrganizationId == CurrentOrganizationId);
+        modelBuilder.Entity<AccessGrant>().HasQueryFilter(e => e.OrganizationId == CurrentOrganizationId);
         modelBuilder.Entity<CaseFile>().HasQueryFilter(e => e.OrganizationId == CurrentOrganizationId);
         modelBuilder.Entity<IdentificationAttempt>().HasQueryFilter(e => e.OrganizationId == CurrentOrganizationId);
     }

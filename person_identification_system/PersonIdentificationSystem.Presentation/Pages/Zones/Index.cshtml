@@ -1,0 +1,100 @@
+@page
+@using PersonIdentificationSystem.Domain.Access
+@model PersonIdentificationSystem.Presentation.Pages.Zones.IndexModel
+@{
+    ViewData["Title"] = "Zones";
+}
+
+<div class="page">
+    <div class="page__header">
+        <div>
+            <h1 class="page__title">Zones</h1>
+            <p class="page__subtitle">Buildings, their floors and compartments. Access is given to a zone and holds for everything inside it.</p>
+        </div>
+    </div>
+
+    @if (Model.SuccessMessage is not null)
+    {
+        <div class="alert alert-success" role="status">@Model.SuccessMessage</div>
+    }
+    @if (Model.ErrorMessage is not null)
+    {
+        <div class="alert alert-danger" role="alert">@Model.ErrorMessage</div>
+    }
+
+    <div class="card-grid">
+        <div class="card">
+            <div class="card__title">Add a zone</div>
+            <form method="post">
+                <div asp-validation-summary="ModelOnly" class="field-validation-error"></div>
+                <div class="field">
+                    <label class="field__label" asp-for="NewZone.Name"></label>
+                    <input class="input" asp-for="NewZone.Name" autocomplete="off" />
+                    <span class="field-validation-error" asp-validation-for="NewZone.Name"></span>
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="NewZone.Kind"></label>
+                    <select class="input" asp-for="NewZone.Kind">
+                        @foreach (var kind in Enum.GetValues<ZoneKind>())
+                        {
+                            <option value="@kind">@kind</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="NewZone.ParentZoneId"></label>
+                    <select class="input" asp-for="NewZone.ParentZoneId">
+                        <option value="">Nothing (a building)</option>
+                        @foreach (var zone in Model.Zones.Where(z => z.Kind != ZoneKind.Compartment))
+                        {
+                            <option value="@zone.Id">@zone.Path</option>
+                        }
+                    </select>
+                    <div class="field__hint">A floor is part of a building, a compartment is part of a floor.</div>
+                </div>
+                <div class="card__footer card__footer--plain">
+                    <button type="submit" class="btn btn-primary">Add zone</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="card__title">All zones</div>
+            @if (Model.Zones.Count == 0)
+            {
+                <div class="empty-state">
+                    <div class="empty-state__title">No zone yet</div>
+                    <p>Start with a building. Cameras need a zone.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                            <tr>
+                                <th>Zone</th>
+                                <th>Kind</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var zone in Model.Zones)
+                            {
+                                <tr>
+                                    <td class="cell-primary">@zone.Path</td>
+                                    <td>@zone.Kind</td>
+                                    <td class="cell-actions">
+                                        <form method="post" asp-page-handler="Delete" asp-route-id="@zone.Id" data-confirm="Remove @zone.Name and the access given to it?">
+                                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

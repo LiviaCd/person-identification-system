@@ -2,6 +2,8 @@ using System.ComponentModel.DataAnnotations;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using PersonIdentificationSystem.Application.Access;
+using PersonIdentificationSystem.Application.Access.Queries.ListZones;
 using PersonIdentificationSystem.Application.Cameras;
 using PersonIdentificationSystem.Application.Cameras.Commands.CheckCamera;
 using PersonIdentificationSystem.Application.Cameras.Commands.RegisterCamera;
@@ -10,12 +12,15 @@ using PersonIdentificationSystem.Application.Cameras.Queries.ListCameras;
 using PersonIdentificationSystem.Domain.Cameras;
 using PersonIdentificationSystem.Domain.Exceptions;
 using PersonIdentificationSystem.Domain.Users;
+using PersonIdentificationSystem.Presentation.Auth;
 using ValidationException = PersonIdentificationSystem.Application.Common.Exceptions.ValidationException;
 
 namespace PersonIdentificationSystem.Presentation.Pages.Cameras;
 
 public sealed class IndexModel(ISender sender) : PageModel
 {
+    public IReadOnlyList<ZoneDto> Zones { get; private set; } = [];
+
     [BindProperty]
     public NewCameraInput NewCamera { get; set; } = new();
 
@@ -51,7 +56,7 @@ public sealed class IndexModel(ISender sender) : PageModel
             try
             {
                 await sender.Send(
-                    new RegisterCameraCommand(NewCamera.Name, NewCamera.Kind, NewCamera.Address, NewCamera.Location, NewCamera.Monitored, latitude, longitude),
+                    new RegisterCameraCommand(NewCamera.Name, NewCamera.Kind, NewCamera.Address, NewCamera.Location, NewCamera.Monitored, latitude, longitude, NewCamera.ZoneId, NewCamera.Direction),
                     cancellationToken);
                 SuccessMessage = $"\"{NewCamera.Name.Trim()}\" was registered. Check it to see if it can be reached.";
                 return RedirectToPage();
@@ -146,8 +151,14 @@ public sealed class IndexModel(ISender sender) : PageModel
         CoordinateInput.TryParse(NewCamera.Longitude, out var lon) ? lon : null,
         Cameras.Select(c => (c.Latitude, c.Longitude)));
 
-    private async Task LoadAsync(CancellationToken cancellationToken) =>
+    private async Task LoadAsync(CancellationToken cancellationToken)
+    {
         Cameras = await sender.Send(new ListCamerasQuery(), cancellationToken);
+        if (User.IsAccessControl())
+        {
+            Zones = await sender.Send(new ListZonesQuery(), cancellationToken);
+        }
+    }
 
     public sealed class NewCameraInput
     {
@@ -163,6 +174,11 @@ public sealed class IndexModel(ISender sender) : PageModel
         public string? Location { get; set; }
 
         public bool Monitored { get; set; }
+
+        /// <summary>Only in an access control organization.</summary>
+        public Guid? ZoneId { get; set; }
+
+        public CameraDirection? Direction { get; set; }
 
         /// <summary>Filled by the map. Text, so it is read with the invariant culture.</summary>
         public string? Latitude { get; set; }

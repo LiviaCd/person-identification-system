@@ -27,7 +27,7 @@ public sealed class CameraCommandTests
         [_observer], Microsoft.Extensions.Logging.Abstractions.NullLogger<CameraSubject>.Instance);
 
     private Task<Guid> Register(string name = "Entrance", string address = "rtsp://10.0.0.5/stream") =>
-        new RegisterCameraCommandHandler(_cameras, _unitOfWork, _clock, Events)
+        new RegisterCameraCommandHandler(_cameras, _unitOfWork, _clock, Events, FakePlacement.PublicSafety())
             .Handle(new RegisterCameraCommand(name, CameraKind.Rtsp, address, "Hall"), default);
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class CameraCommandTests
             [new FailingObserver(), _observer],
             Microsoft.Extensions.Logging.Abstractions.NullLogger<CameraSubject>.Instance);
 
-        await new RegisterCameraCommandHandler(_cameras, _unitOfWork, _clock, subject)
+        await new RegisterCameraCommandHandler(_cameras, _unitOfWork, _clock, subject, FakePlacement.PublicSafety())
             .Handle(new RegisterCameraCommand("Lab", CameraKind.Webcam, "0", null), default);
 
         Assert.Single(_observer.Changes);
@@ -69,7 +69,7 @@ public sealed class CameraCommandTests
     {
         var id = await Register();
 
-        await new UpdateCameraCommandHandler(_cameras, _unitOfWork, _clock, Events)
+        await new UpdateCameraCommandHandler(_cameras, _unitOfWork, _clock, Events, FakePlacement.PublicSafety())
             .Handle(new UpdateCameraCommand(id, "Front door", null, null, null), default);
 
         Assert.Equal("Front door", _cameras.Items.Single().Name);
@@ -83,7 +83,7 @@ public sealed class CameraCommandTests
         var other = await Register("Lab", "rtsp://10.0.0.6/other");
 
         await Assert.ThrowsAsync<DomainException>(() =>
-            new UpdateCameraCommandHandler(_cameras, _unitOfWork, _clock, Events)
+            new UpdateCameraCommandHandler(_cameras, _unitOfWork, _clock, Events, FakePlacement.PublicSafety())
                 .Handle(new UpdateCameraCommand(other, "entrance", null, null, null), default));
     }
 

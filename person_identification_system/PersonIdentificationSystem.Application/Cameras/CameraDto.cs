@@ -16,7 +16,9 @@ public sealed record CameraDto(
     bool Monitored,
     string? LastError,
     DateTimeOffset CreatedAtUtc,
-    DateTimeOffset StatusChangedAtUtc)
+    DateTimeOffset StatusChangedAtUtc,
+    Guid? ZoneId = null,
+    CameraDirection? Direction = null)
 {
     public static CameraDto From(Camera camera) => new(
         camera.Id,
@@ -31,5 +33,7 @@ public sealed record CameraDto(
         camera.Monitored,
         camera.LastError,
         camera.CreatedAtUtc,
-        camera.StatusChangedAtUtc);
+        camera.StatusChangedAtUtc,
+        camera.ZoneId,
+        camera.Direction);
 }

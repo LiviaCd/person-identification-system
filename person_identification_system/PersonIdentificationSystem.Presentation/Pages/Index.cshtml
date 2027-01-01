@@ -1,5 +1,6 @@
 @page
 @using System.Globalization
+@using PersonIdentificationSystem.Presentation.Auth
 @model PersonIdentificationSystem.Presentation.Pages.IndexModel
 @{
     ViewData["Title"] = "Dashboard";
@@ -19,7 +20,10 @@
             <div class="empty-state">
                 <div class="empty-state__title">Signed in as @User.Identity!.Name</div>
                 <p>Your role has no access to the person files.</p>
-                <a class="btn btn-primary" asp-page="/Alerts/Index">Open alerts</a>
+                @if (User.IsPublicSafety())
+                {
+                    <a class="btn btn-primary" asp-page="/Alerts/Index">Open alerts</a>
+                }
             </div>
         </div>
     </div>

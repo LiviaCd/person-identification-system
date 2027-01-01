@@ -1,5 +1,6 @@
 @page "{id:guid}/edit"
 @using PersonIdentificationSystem.Domain.Persons
+@using PersonIdentificationSystem.Presentation.Auth
 @model PersonIdentificationSystem.Presentation.Pages.Persons.EditModel
 @{
     ViewData["Title"] = $"Edit {Model.Person.FullName}";
@@ -68,7 +69,14 @@
                 </form>
             </section>
             <partial name="_PersonSightings" model="Model" />
-            <partial name="_PersonCases" model="Model" />
+            @if (User.IsAccessControl())
+            {
+                <partial name="_PersonAccess" model="Model" />
+            }
+            else
+            {
+                <partial name="_PersonCases" model="Model" />
+            }
         </div>
     </div>
 </div>

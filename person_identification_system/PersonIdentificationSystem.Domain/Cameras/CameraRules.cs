@@ -1,4 +1,5 @@
 using PersonIdentificationSystem.Domain.Exceptions;
+using PersonIdentificationSystem.Domain.Organizations;
 using PersonIdentificationSystem.Domain.Patterns.Behavioral.Strategy;
 
 namespace PersonIdentificationSystem.Domain.Cameras;
@@ -56,6 +57,27 @@ internal static class CameraRules
         }
 
         return (lat, lon);
+    }
+
+    /// <summary>
+    /// A camera of an access control organization watches a zone. Elsewhere there are no zones.
+    /// </summary>
+    public static (Guid? ZoneId, CameraDirection? Direction) Placement(
+        OrganizationMode mode, Guid? zoneId, CameraDirection? direction)
+    {
+        if (direction is { } value && !Enum.IsDefined(value))
+        {
+            throw new DomainException("Unknown direction.");
+        }
+
+        if (mode == OrganizationMode.AccessControl)
+        {
+            return zoneId is null ? throw new DomainException("A camera requires a zone.") : (zoneId, direction);
+        }
+
+        return zoneId is null && direction is null
+            ? (null, null)
+            : throw new DomainException("Only access control cameras have a zone or a direction.");
     }
 
     /// <summary>Checks the address with the strategy of the camera kind and returns it in its normal form.</summary>

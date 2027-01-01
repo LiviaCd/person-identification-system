@@ -11,14 +11,16 @@ public sealed class UpdateCameraCommandHandler(
     ICameraRepository cameras,
     IUnitOfWork unitOfWork,
     IDateTimeProvider clock,
-    ICameraEventPublisher events) : IRequestHandler<UpdateCameraCommand>
+    ICameraEventPublisher events,
+    CameraPlacement placement) : IRequestHandler<UpdateCameraCommand>
 {
     public async Task Handle(UpdateCameraCommand request, CancellationToken cancellationToken)
     {
         var camera = await cameras.GetByIdAsync(request.CameraId, cancellationToken)
             ?? throw new CameraNotFoundException(request.CameraId);
 
-        camera.Edit(request.Name, request.Location, request.Kind, string.IsNullOrWhiteSpace(request.Address) ? null : request.Address, clock.UtcNow, request.Monitored, request.Latitude, request.Longitude);
+        var mode = await placement.CheckAsync(request.ZoneId, cancellationToken);
+        camera.Edit(request.Name, request.Location, request.Kind, string.IsNullOrWhiteSpace(request.Address) ? null : request.Address, clock.UtcNow, request.Monitored, request.Latitude, request.Longitude, mode, request.ZoneId, request.Direction);
 
         if (await cameras.NameExistsAsync(camera.Name, camera.Id, cancellationToken))
         {

@@ -12,6 +12,7 @@ namespace PersonIdentificationSystem.Presentation.Auth;
 
 public sealed class AccountService(
     IUserRepository users,
+    IOrganizationRepository organizations,
     IUnitOfWork unitOfWork,
     IDateTimeProvider clock,
     IMemoryCache cache,
@@ -66,6 +67,12 @@ public sealed class AccountService(
         if (user.OrganizationId != Guid.Empty)
         {
             identity.AddClaim(new Claim(OrganizationClaim.Type, user.OrganizationId.ToString()));
+
+            var organization = await organizations.GetByIdAsync(user.OrganizationId, cancellationToken);
+            if (organization is not null)
+            {
+                identity.AddClaim(new Claim(OrganizationModeClaim.Type, organization.Mode.ToString()));
+            }
         }
 
         return new ClaimsPrincipal(identity);
@@ -74,9 +81,9 @@ public sealed class AccountService(
     /// <summary>Whether a sign-in cookie still belongs to an active, unchanged account.</summary>
     public async Task<bool> IsStillValidAsync(ClaimsPrincipal principal, CancellationToken cancellationToken)
     {
-        // A cookie from before there were organizations has no claim for it: sign in again.
+        // A cookie from before there were organizations and modes has no claims for them: sign in again.
         if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
-            || (!principal.IsInRole(nameof(UserRole.PlatformAdministrator)) && !principal.HasClaim(c => c.Type == OrganizationClaim.Type)))
+            || (!principal.IsInRole(nameof(UserRole.PlatformAdministrator)) && !(principal.HasClaim(c => c.Type == OrganizationClaim.Type) && principal.HasClaim(c => c.Type == OrganizationModeClaim.Type))))
         {
             return false;
         }

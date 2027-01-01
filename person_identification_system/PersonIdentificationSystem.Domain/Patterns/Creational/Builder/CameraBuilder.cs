@@ -1,5 +1,6 @@
 using PersonIdentificationSystem.Domain.Cameras;
 using PersonIdentificationSystem.Domain.Exceptions;
+using PersonIdentificationSystem.Domain.Organizations;
 
 namespace PersonIdentificationSystem.Domain.Patterns.Creational.Builder;
 
@@ -16,6 +17,9 @@ public sealed class CameraBuilder
     private bool _monitored;
     private double? _latitude;
     private double? _longitude;
+    private OrganizationMode _mode = OrganizationMode.PublicSafety;
+    private Guid? _zoneId;
+    private CameraDirection? _direction;
 
     private CameraBuilder(string? name) => _name = name;
 
@@ -55,6 +59,20 @@ public sealed class CameraBuilder
         return this;
     }
 
+    /// <summary>The mode of the organization the camera is for. Public safety when not said.</summary>
+    public CameraBuilder For(OrganizationMode mode)
+    {
+        _mode = mode;
+        return this;
+    }
+
+    public CameraBuilder InZone(Guid? zoneId, CameraDirection? direction = null)
+    {
+        _zoneId = zoneId;
+        _direction = direction;
+        return this;
+    }
+
     public Camera Build(DateTimeOffset nowUtc)
     {
         var name = CameraRules.Name(_name);
@@ -62,8 +80,12 @@ public sealed class CameraBuilder
 
         var (latitude, longitude) = CameraRules.Position(_latitude, _longitude);
 
+        var (zone, direction) = CameraRules.Placement(_mode, _zoneId, _direction);
+
         return new Camera
         {
+            ZoneId = zone,
+            Direction = direction,
             Name = name,
             Kind = kind,
             Address = CameraRules.Address(kind, _address),

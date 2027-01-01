@@ -9,6 +9,7 @@ public sealed class RegisterCameraCommandValidator : AbstractValidator<RegisterC
         RuleFor(c => c.Name).NotEmpty().MaximumLength(100);
         RuleFor(c => c.Kind).IsInEnum();
         RuleFor(c => c.Address).NotEmpty().MaximumLength(500);
+        RuleFor(c => c.Direction).IsInEnum();
         RuleFor(c => c.Location).MaximumLength(200);
         RuleFor(c => c.Latitude).InclusiveBetween(-90, 90);
         RuleFor(c => c.Longitude).InclusiveBetween(-180, 180);

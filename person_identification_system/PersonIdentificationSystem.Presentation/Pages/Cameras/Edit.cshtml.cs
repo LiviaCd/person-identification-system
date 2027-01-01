@@ -2,12 +2,15 @@ using System.ComponentModel.DataAnnotations;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using PersonIdentificationSystem.Application.Access;
+using PersonIdentificationSystem.Application.Access.Queries.ListZones;
 using PersonIdentificationSystem.Application.Cameras;
 using PersonIdentificationSystem.Application.Cameras.Commands.UpdateCamera;
 using PersonIdentificationSystem.Application.Cameras.Queries.GetCameraById;
 using PersonIdentificationSystem.Domain.Cameras;
 using PersonIdentificationSystem.Domain.Exceptions;
 using PersonIdentificationSystem.Domain.Users;
+using PersonIdentificationSystem.Presentation.Auth;
 using ValidationException = PersonIdentificationSystem.Application.Common.Exceptions.ValidationException;
 
 namespace PersonIdentificationSystem.Presentation.Pages.Cameras;
@@ -15,6 +18,8 @@ namespace PersonIdentificationSystem.Presentation.Pages.Cameras;
 public sealed class EditModel(ISender sender) : PageModel
 {
     public CameraDto Camera { get; private set; } = null!;
+
+    public IReadOnlyList<ZoneDto> Zones { get; private set; } = [];
 
     [BindProperty]
     public EditCameraInput Input { get; set; } = new();
@@ -37,6 +42,8 @@ public sealed class EditModel(ISender sender) : PageModel
             Location = Camera.Location,
             Kind = Camera.Kind,
             Monitored = Camera.Monitored,
+            ZoneId = Camera.ZoneId,
+            Direction = Camera.Direction,
             Latitude = CoordinateInput.Format(Camera.Latitude),
             Longitude = CoordinateInput.Format(Camera.Longitude),
         };
@@ -72,7 +79,7 @@ public sealed class EditModel(ISender sender) : PageModel
             try
             {
                 await sender.Send(
-                    new UpdateCameraCommand(id, Input.Name, Input.Location, newSource ? Input.Kind : null, address, Input.Monitored, latitude, longitude),
+                    new UpdateCameraCommand(id, Input.Name, Input.Location, newSource ? Input.Kind : null, address, Input.Monitored, latitude, longitude, Input.ZoneId, Input.Direction),
                     cancellationToken);
                 return RedirectToPage("/Cameras/Index");
             }
@@ -108,6 +115,11 @@ public sealed class EditModel(ISender sender) : PageModel
         try
         {
             Camera = await sender.Send(new GetCameraByIdQuery(id), cancellationToken);
+            if (User.IsAccessControl())
+            {
+                Zones = await sender.Send(new ListZonesQuery(), cancellationToken);
+            }
+
             return true;
         }
         catch (CameraNotFoundException)
@@ -145,6 +157,11 @@ public sealed class EditModel(ISender sender) : PageModel
         public string? Password { get; set; }
 
         public bool Monitored { get; set; }
+
+        /// <summary>Only in an access control organization.</summary>
+        public Guid? ZoneId { get; set; }
+
+        public CameraDirection? Direction { get; set; }
 
         /// <summary>Filled by the map. Text, so it is read with the invariant culture.</summary>
         public string? Latitude { get; set; }

@@ -36,6 +36,11 @@ public sealed class Camera : Entity, IOrganizationOwned
     /// <summary>Whether Vision watches this camera all the time, without anyone opening the Live page.</summary>
     public bool Monitored { get; internal set; }
 
+    /// <summary>The zone it watches. Only in an access control organization.</summary>
+    public Guid? ZoneId { get; internal set; }
+
+    public CameraDirection? Direction { get; internal set; }
+
     public DateTimeOffset CreatedAtUtc { get; internal set; }
 
     public DateTimeOffset StatusChangedAtUtc { get; internal set; }
@@ -56,8 +61,10 @@ public sealed class Camera : Entity, IOrganizationOwned
     /// <summary>
     /// Changes the name, location and position (the position is replaced: none clears it). A new source needs <paramref name="kind"/> and
     /// <paramref name="address"/> together, and sets the camera offline until it is checked again.
+    /// No <paramref name="zoneId"/> keeps the zone and the direction; with one, both are replaced.
     /// </summary>
-    public void Edit(string name, string? location, CameraKind? kind, string? address, DateTimeOffset nowUtc, bool? monitored = null, double? latitude = null, double? longitude = null)
+    public void Edit(string name, string? location, CameraKind? kind, string? address, DateTimeOffset nowUtc, bool? monitored = null, double? latitude = null, double? longitude = null,
+        OrganizationMode mode = OrganizationMode.PublicSafety, Guid? zoneId = null, CameraDirection? direction = null)
     {
         if ((kind is null) != (address is null))
         {
@@ -67,6 +74,7 @@ public sealed class Camera : Entity, IOrganizationOwned
         var newName = CameraRules.Name(name);
         var newLocation = CameraRules.Location(location);
         var (newLatitude, newLongitude) = CameraRules.Position(latitude, longitude);
+        var (newZoneId, newDirection) = CameraRules.Placement(mode, zoneId ?? ZoneId, zoneId is null ? Direction : direction);
         var newAddress = kind is { } newKind ? CameraRules.Address(newKind, address) : null;
 
         Name = newName;
@@ -74,6 +82,8 @@ public sealed class Camera : Entity, IOrganizationOwned
         Monitored = monitored ?? Monitored;
         Latitude = newLatitude;
         Longitude = newLongitude;
+        ZoneId = newZoneId;
+        Direction = newDirection;
 
         if (kind is { } sourceKind && (sourceKind != Kind || newAddress != Address))
         {

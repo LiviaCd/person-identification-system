@@ -16,6 +16,12 @@ public static class Policies
     /// <summary>Organizations, and the server logs, which cover all of them.</summary>
     public const string PlatformAdministration = nameof(PlatformAdministration);
 
+    /// <summary>Alerts, for organizations that work with cases.</summary>
+    public const string PublicSafety = nameof(PublicSafety);
+
+    /// <summary>Zones, for organizations that control who gets where.</summary>
+    public const string AccessControl = nameof(AccessControl);
+
     public static string DisplayName(UserRole role) => role switch
     {
         UserRole.Administrator => "Company administrator",

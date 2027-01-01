@@ -3,6 +3,11 @@ using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using PersonIdentificationSystem.Application.Access;
+using PersonIdentificationSystem.Application.Access.Commands.GrantAccess;
+using PersonIdentificationSystem.Application.Access.Commands.RevokeAccess;
+using PersonIdentificationSystem.Application.Access.Queries.ListPersonAccess;
+using PersonIdentificationSystem.Application.Access.Queries.ListZones;
 using PersonIdentificationSystem.Application.Cases;
 using PersonIdentificationSystem.Application.Common.Exceptions;
 using PersonIdentificationSystem.Contracts.Recognition;
@@ -12,9 +17,11 @@ using PersonIdentificationSystem.Application.Identification.Queries.GetPersonTra
 using PersonIdentificationSystem.Application.Persons;
 using PersonIdentificationSystem.Application.Persons.Commands.DeletePerson;
 using PersonIdentificationSystem.Application.Persons.Queries.GetPersonById;
+using PersonIdentificationSystem.Domain.Access;
 using PersonIdentificationSystem.Domain.Cases;
 using PersonIdentificationSystem.Domain.Exceptions;
 using PersonIdentificationSystem.Domain.Users;
+using PersonIdentificationSystem.Presentation.Auth;
 
 namespace PersonIdentificationSystem.Presentation.Pages.Persons;
 
@@ -42,6 +49,14 @@ public class DetailsModel(ISender sender, IUserRepository users) : PageModel
 
     [BindProperty]
     public NewCaseInput NewCase { get; set; } = new();
+
+    /// <summary>Filled only in an access control organization, like <see cref="Zones"/>.</summary>
+    public IReadOnlyList<AccessGrantDto> Access { get; private set; } = [];
+
+    public IReadOnlyList<ZoneDto> Zones { get; private set; } = [];
+
+    [BindProperty]
+    public NewGrantInput NewGrant { get; set; } = new();
 
     [TempData]
     public string? SuccessMessage { get; set; }
@@ -101,8 +116,70 @@ public class DetailsModel(ISender sender, IUserRepository users) : PageModel
         return RedirectToPage(new { id, q = Search, p = PageNumber });
     }
 
+    public async Task<IActionResult> OnPostGrantAsync(Guid id, CancellationToken cancellationToken)
+    {
+        if (!CanChangeAccess)
+        {
+            return Forbid();
+        }
+
+        if (!ModelState.IsValid)
+        {
+            ErrorMessage = "Check the hours and the dates of the access.";
+        }
+        else
+        {
+            try
+            {
+                var days = NewGrant.Days.Aggregate(AccessDays.None, (all, day) => all | day);
+                await sender.Send(
+                    new GrantAccessCommand(
+                        id, NewGrant.ZoneId, days, NewGrant.FromTime, NewGrant.ToTime, NewGrant.ValidFrom, NewGrant.ValidUntil),
+                    cancellationToken);
+                SuccessMessage = "Access given.";
+            }
+            catch (PersonNotFoundException)
+            {
+                return NotFound();
+            }
+            catch (DomainException ex)
+            {
+                ErrorMessage = ex.Message;
+            }
+        }
+
+        return RedirectToPage(null, null, new { id, q = Search, p = PageNumber }, "access");
+    }
+
+    public async Task<IActionResult> OnPostRevokeAsync(Guid id, Guid grantId, CancellationToken cancellationToken)
+    {
+        if (!CanChangeAccess)
+        {
+            return Forbid();
+        }
+
+        try
+        {
+            await sender.Send(new RevokeAccessCommand(id, grantId), cancellationToken);
+            SuccessMessage = "Access removed.";
+        }
+        catch (DomainException ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+
+        return RedirectToPage(null, null, new { id, q = Search, p = PageNumber }, "access");
+    }
+
+    private bool CanChangeAccess => User.IsAccessControl() && User.IsInRole(nameof(UserRole.Administrator));
+
     public async Task<IActionResult> OnPostOpenCaseAsync(Guid id, CancellationToken cancellationToken)
     {
+        if (!User.IsPublicSafety())
+        {
+            return Forbid();
+        }
+
         if (ModelState.IsValid)
         {
             // The institution comes from the account, not from the form.
@@ -160,7 +237,15 @@ public class DetailsModel(ISender sender, IUserRepository users) : PageModel
             return false;
         }
 
-        Cases = await sender.Send(new GetPersonCasesQuery(id), cancellationToken);
+        if (User.IsAccessControl())
+        {
+            Zones = await sender.Send(new ListZonesQuery(), cancellationToken);
+            Access = await sender.Send(new ListPersonAccessQuery(id), cancellationToken);
+        }
+        else
+        {
+            Cases = await sender.Send(new GetPersonCasesQuery(id), cancellationToken);
+        }
 
         var now = DateTimeOffset.UtcNow;
         var trace = await sender.Send(new GetPersonTraceQuery(id, now.AddDays(-SightingDays), now), cancellationToken);
@@ -170,6 +255,22 @@ public class DetailsModel(ISender sender, IUserRepository users) : PageModel
             .Take(SightingsShown)
             .ToList();
         return true;
+    }
+
+    public sealed class NewGrantInput
+    {
+        public Guid ZoneId { get; set; }
+
+        public List<AccessDays> Days { get; set; } =
+            [AccessDays.Monday, AccessDays.Tuesday, AccessDays.Wednesday, AccessDays.Thursday, AccessDays.Friday];
+
+        public TimeOnly? FromTime { get; set; }
+
+        public TimeOnly? ToTime { get; set; }
+
+        public DateOnly? ValidFrom { get; set; }
+
+        public DateOnly? ValidUntil { get; set; }
     }
 
     public sealed class NewCaseInput

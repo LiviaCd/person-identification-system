@@ -25,13 +25,13 @@ public static class CameraEndpoints
         // Changing cameras, and making the server open their addresses, is for administrators.
         group.MapPost("/", async (RegisterCameraRequest request, ISender sender, CancellationToken ct) =>
         {
-            var id = await sender.Send(new RegisterCameraCommand(request.Name, request.Kind, request.Address, request.Location, request.Monitored, request.Latitude, request.Longitude), ct);
+            var id = await sender.Send(new RegisterCameraCommand(request.Name, request.Kind, request.Address, request.Location, request.Monitored, request.Latitude, request.Longitude, request.ZoneId, request.Direction), ct);
             return TypedResults.Created($"/api/cameras/{id}", new { id });
         }).RequireAuthorization(Policies.Administration);
 
         group.MapPut("/{id:guid}", async (Guid id, UpdateCameraRequest request, ISender sender, CancellationToken ct) =>
         {
-            await sender.Send(new UpdateCameraCommand(id, request.Name, request.Location, request.Kind, request.Address, request.Monitored, request.Latitude, request.Longitude), ct);
+            await sender.Send(new UpdateCameraCommand(id, request.Name, request.Location, request.Kind, request.Address, request.Monitored, request.Latitude, request.Longitude, request.ZoneId, request.Direction), ct);
             return TypedResults.NoContent();
         }).RequireAuthorization(Policies.Administration);
 

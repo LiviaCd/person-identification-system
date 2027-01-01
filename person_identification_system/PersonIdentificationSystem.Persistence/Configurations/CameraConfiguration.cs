@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using PersonIdentificationSystem.Domain.Access;
 using PersonIdentificationSystem.Domain.Cameras;
 
 namespace PersonIdentificationSystem.Persistence.Configurations;
@@ -21,6 +22,9 @@ public sealed class CameraConfiguration : IEntityTypeConfiguration<Camera>
 
         builder.Property(c => c.Latitude);
         builder.Property(c => c.Longitude);
+
+        builder.Property(c => c.Direction).HasConversion<string>().HasMaxLength(10);
+        builder.HasOne<Zone>().WithMany().HasForeignKey(c => c.ZoneId).OnDelete(DeleteBehavior.Restrict);
 
         builder.Ignore(c => c.Label);
         builder.Ignore(c => c.HasCredentials);

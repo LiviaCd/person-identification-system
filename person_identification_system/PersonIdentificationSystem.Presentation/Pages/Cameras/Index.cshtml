@@ -1,6 +1,7 @@
 @page
 @using System.Globalization
 @using PersonIdentificationSystem.Domain.Cameras
+@using PersonIdentificationSystem.Presentation.Auth
 @model PersonIdentificationSystem.Presentation.Pages.Cameras.IndexModel
 @{
     ViewData["Title"] = "Cameras";
@@ -70,6 +71,10 @@
                     {
                         <div class="camera-card__meta">@camera.Location</div>
                     }
+                    @if (Model.Zones.FirstOrDefault(z => z.Id == camera.ZoneId) is { } zone)
+                    {
+                        <div class="camera-card__meta">@zone.Path@(camera.Direction is { } direction ? $", {direction.ToString().ToLowerInvariant()}" : null)</div>
+                    }
                     <div class="camera-card__meta">@camera.Kind, @camera.Source</div>
                     <div class="camera-card__badges">
                         <span class="badge @Badge(camera.Status)">@camera.Status</span>
@@ -137,7 +142,32 @@
                 <input class="input" asp-for="NewCamera.Location" placeholder="Optional" autocomplete="off" />
                 <span class="field-validation-error" asp-validation-for="NewCamera.Location"></span>
             </div>
+                @if (User.IsAccessControl())
+            {
                 <div class="field">
+                    <label class="field__label" asp-for="NewCamera.ZoneId">Zone</label>
+                    <select class="input" asp-for="NewCamera.ZoneId">
+                        <option value="">Choose a zone</option>
+                        @foreach (var zone in Model.Zones)
+                        {
+                            <option value="@zone.Id">@zone.Path</option>
+                        }
+                    </select>
+                    @if (Model.Zones.Count == 0)
+                    {
+                        <div class="field__hint"><a class="link-accent" asp-page="/Zones/Index">Add a zone</a> first.</div>
+                    }
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="NewCamera.Direction">Direction</label>
+                    <select class="input" asp-for="NewCamera.Direction">
+                        <option value="">Not specified</option>
+                        <option value="@CameraDirection.Entry">Entry</option>
+                        <option value="@CameraDirection.Exit">Exit</option>
+                    </select>
+                </div>
+            }
+            <div class="field">
                     <span class="field__label">Position on the map</span>
                     <div class="camera-form__position">
                         <span class="field__hint" data-map-text role="status">Click the map to place the camera.</span>

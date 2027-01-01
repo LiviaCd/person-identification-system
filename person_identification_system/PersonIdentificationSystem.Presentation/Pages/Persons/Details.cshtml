@@ -1,4 +1,5 @@
 @page "{id:guid}"
+@using PersonIdentificationSystem.Presentation.Auth
 @model PersonIdentificationSystem.Presentation.Pages.Persons.DetailsModel
 @{
     ViewData["Title"] = Model.Person.FullName;
@@ -40,7 +41,14 @@
 
         <div class="dossier__main">
             <partial name="_PersonSightings" model="Model" />
-            <partial name="_PersonCases" model="Model" />
+            @if (User.IsAccessControl())
+            {
+                <partial name="_PersonAccess" model="Model" />
+            }
+            else
+            {
+                <partial name="_PersonCases" model="Model" />
+            }
         </div>
     </div>
 </div>

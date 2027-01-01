@@ -17,6 +17,9 @@ builder.Services.AddRazorPages(options =>
         options.Conventions.AuthorizeFolder(folder, Policies.Biometrics);
     }
 
+    options.Conventions.AuthorizeFolder("/Alerts", Policies.PublicSafety);
+    options.Conventions.AuthorizeFolder("/Zones", Policies.Administration);
+    options.Conventions.AuthorizeFolder("/Zones", Policies.AccessControl);
     options.Conventions.AuthorizeFolder("/Users", Policies.Administration);
     options.Conventions.AuthorizeFolder("/Logs", Policies.PlatformAdministration);
     options.Conventions.AuthorizeFolder("/Organizations", Policies.PlatformAdministration);

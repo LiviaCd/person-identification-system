@@ -11,15 +11,19 @@ public sealed class RegisterCameraCommandHandler(
     ICameraRepository cameras,
     IUnitOfWork unitOfWork,
     IDateTimeProvider clock,
-    ICameraEventPublisher events) : IRequestHandler<RegisterCameraCommand, Guid>
+    ICameraEventPublisher events,
+    CameraPlacement placement) : IRequestHandler<RegisterCameraCommand, Guid>
 {
     public async Task<Guid> Handle(RegisterCameraCommand request, CancellationToken cancellationToken)
     {
+        var mode = await placement.CheckAsync(request.ZoneId, cancellationToken);
         var camera = CameraBuilder.Named(request.Name)
             .From(request.Kind, request.Address)
             .At(request.Location)
             .Monitored(request.Monitored)
             .AtCoordinates(request.Latitude, request.Longitude)
+            .For(mode)
+            .InZone(request.ZoneId, request.Direction)
             .Build(clock.UtcNow);
 
         if (await cameras.NameExistsAsync(camera.Name, null, cancellationToken))

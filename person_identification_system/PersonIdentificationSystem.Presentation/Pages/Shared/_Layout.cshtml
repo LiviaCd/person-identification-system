@@ -1,3 +1,4 @@
+@using PersonIdentificationSystem.Presentation.Auth
 @{
     string IsActive(string page) => ViewContext.RouteData.Values["page"]?.ToString()?.StartsWith(page, StringComparison.OrdinalIgnoreCase) == true
         ? "sidebar__link sidebar__link--active"
@@ -61,10 +62,13 @@
                             Camera wall
                         </a>
                     }
-                    <a class="@IsActive("/Alerts")" asp-page="/Alerts/Index">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6M4 17h16M10 20h4" /></svg>
-                        Alerts
-                    </a>
+                    @if (User.IsPublicSafety())
+                    {
+                        <a class="@IsActive("/Alerts")" asp-page="/Alerts/Index">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6M4 17h16M10 20h4" /></svg>
+                            Alerts
+                        </a>
+                    }
                 </div>
             }
 
@@ -103,6 +107,13 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0" /></svg>
                         Users
                     </a>
+                    @if (User.IsAccessControl())
+                    {
+                        <a class="@IsActive("/Zones")" asp-page="/Zones/Index">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V4h14v17M5 10h14M5 15h14" /></svg>
+                            Zones
+                        </a>
+                    }
                 </div>
             }
 

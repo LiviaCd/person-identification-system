@@ -22,6 +22,76 @@ namespace PersonIdentificationSystem.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("PersonIdentificationSystem.Domain.Access.AccessGrant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Days")
+                        .HasColumnType("integer");
+
+                    b.Property<TimeOnly?>("FromTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<TimeOnly?>("ToTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<DateOnly?>("ValidFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("ValidUntil")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("ZoneId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PersonId");
+
+                    b.HasIndex("ZoneId");
+
+                    b.ToTable("AccessGrants", (string)null);
+                });
+
+            modelBuilder.Entity("PersonIdentificationSystem.Domain.Access.Zone", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ParentZoneId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentZoneId");
+
+                    b.HasIndex("OrganizationId", "Name");
+
+                    b.ToTable("Zones", (string)null);
+                });
+
             modelBuilder.Entity("PersonIdentificationSystem.Domain.Cameras.Camera", b =>
                 {
                     b.Property<Guid>("Id")
@@ -35,6 +105,10 @@ namespace PersonIdentificationSystem.Persistence.Migrations
 
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Direction")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
 
                     b.Property<string>("Kind")
                         .IsRequired()
@@ -74,7 +148,12 @@ namespace PersonIdentificationSystem.Persistence.Migrations
                     b.Property<DateTimeOffset>("StatusChangedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("ZoneId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("ZoneId");
 
                     b.HasIndex("OrganizationId", "Name")
                         .IsUnique();
@@ -317,6 +396,37 @@ namespace PersonIdentificationSystem.Persistence.Migrations
                     b.HasIndex("Destination", "Id");
 
                     b.ToTable("OutboxMessages", (string)null);
+                });
+
+            modelBuilder.Entity("PersonIdentificationSystem.Domain.Access.AccessGrant", b =>
+                {
+                    b.HasOne("PersonIdentificationSystem.Domain.Persons.Person", null)
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PersonIdentificationSystem.Domain.Access.Zone", null)
+                        .WithMany()
+                        .HasForeignKey("ZoneId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PersonIdentificationSystem.Domain.Access.Zone", b =>
+                {
+                    b.HasOne("PersonIdentificationSystem.Domain.Access.Zone", null)
+                        .WithMany()
+                        .HasForeignKey("ParentZoneId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("PersonIdentificationSystem.Domain.Cameras.Camera", b =>
+                {
+                    b.HasOne("PersonIdentificationSystem.Domain.Access.Zone", null)
+                        .WithMany()
+                        .HasForeignKey("ZoneId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("PersonIdentificationSystem.Domain.Cases.CaseFile", b =>

@@ -44,6 +44,8 @@ public static class AuthSetup
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
             .AddPolicy(Policies.Biometrics, policy => policy.RequireRole(nameof(UserRole.Police), nameof(UserRole.Administrator)))
             .AddPolicy(Policies.Administration, policy => policy.RequireRole(nameof(UserRole.Administrator)))
+            .AddPolicy(Policies.PublicSafety, policy => policy.RequireAssertion(c => c.User.IsPublicSafety()))
+            .AddPolicy(Policies.AccessControl, policy => policy.RequireAssertion(c => c.User.IsAccessControl()))
             .AddPolicy(Policies.PlatformAdministration, policy => policy.RequireRole(nameof(UserRole.PlatformAdministrator)));
 
         return services;

@@ -1,6 +1,7 @@
 @page "{id:guid}"
 @using System.Globalization
 @using PersonIdentificationSystem.Domain.Cameras
+@using PersonIdentificationSystem.Presentation.Auth
 @model PersonIdentificationSystem.Presentation.Pages.Cameras.EditModel
 @{
     ViewData["Title"] = "Edit " + Model.Camera.Name;
@@ -107,6 +108,31 @@
                     </div>
                 </div>
             </div>
+            @if (User.IsAccessControl())
+            {
+                <div class="field">
+                    <label class="field__label" asp-for="Input.ZoneId">Zone</label>
+                    <select class="input" asp-for="Input.ZoneId">
+                        <option value="">Choose a zone</option>
+                        @foreach (var zone in Model.Zones)
+                        {
+                            <option value="@zone.Id">@zone.Path</option>
+                        }
+                    </select>
+                    @if (Model.Zones.Count == 0)
+                    {
+                        <div class="field__hint"><a class="link-accent" asp-page="/Zones/Index">Add a zone</a> first.</div>
+                    }
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="Input.Direction">Direction</label>
+                    <select class="input" asp-for="Input.Direction">
+                        <option value="">Not specified</option>
+                        <option value="@CameraDirection.Entry">Entry</option>
+                        <option value="@CameraDirection.Exit">Exit</option>
+                    </select>
+                </div>
+            }
             <div class="field">
                 <span class="field__label">Position on the map</span>
                 <div class="camera-form__position">
