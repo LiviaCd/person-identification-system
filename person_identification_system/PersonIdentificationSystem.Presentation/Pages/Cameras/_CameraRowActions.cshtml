@@ -1,7 +1,7 @@
 @model PersonIdentificationSystem.Application.Cameras.CameraDto
 @* The icon buttons of one table row, like those of a person. *@
 <div class="row-actions">
-    <form method="post" asp-page-handler="Check" asp-route-id="@Model.Id">
+    <form method="post" asp-page-handler="Check" asp-route-id="@Model.Id" data-loading="Checking @Model.Name">
         <button type="submit" class="btn btn-secondary btn-sm btn-icon" aria-label="Check @Model.Name" title="Check">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4" /></svg>
         </button>

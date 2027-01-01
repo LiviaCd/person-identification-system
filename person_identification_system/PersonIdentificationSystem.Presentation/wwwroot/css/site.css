@@ -1923,3 +1923,9 @@ button.camera-card__name:hover { color: var(--color-link); }
 @media (max-width: 800px) { .register { grid-template-columns: minmax(0, 1fr); } }
 .register .person-form { flex: 1; display: flex; flex-direction: column; gap: var(--space-lg); align-items: stretch; }
 .register .person-form__actions { margin-top: auto; }
+
+/* A button that is waiting for the server. */
+.btn.is-loading { position: relative; color: transparent !important; cursor: progress; opacity: 1; }
+.btn.is-loading svg { visibility: hidden; }
+.btn.is-loading::after { content: ""; position: absolute; top: 50%; left: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid var(--color-primary); border-right-color: transparent; border-radius: 50%; animation: btn-spin 0.7s linear infinite; }
+@keyframes btn-spin { to { transform: rotate(360deg); } }

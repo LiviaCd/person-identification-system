@@ -139,6 +139,29 @@ document.addEventListener('submit', (e) => {
   confirmDialog.showModal();
 });
 
+// A form that takes a while (data-loading) shows it on its button, which cannot be pressed twice.
+const stopLoading = [];
+document.addEventListener('submit', (e) => {
+  const label = e.target.getAttribute('data-loading');
+  const button = e.submitter;
+  if (!label || e.defaultPrevented || !button) return;
+  const before = button.getAttribute('aria-label');
+  button.classList.add('is-loading');
+  button.setAttribute('aria-busy', 'true');
+  button.setAttribute('aria-label', label);
+  // Disabled only after the browser has taken the form.
+  setTimeout(() => (button.disabled = true));
+  stopLoading.push(() => {
+    button.classList.remove('is-loading');
+    button.removeAttribute('aria-busy');
+    if (before === null) button.removeAttribute('aria-label');
+    else button.setAttribute('aria-label', before);
+    button.disabled = false;
+  });
+});
+// Coming back with the Back button shows the page as it was left: the buttons are freed.
+window.addEventListener('pageshow', () => stopLoading.splice(0).forEach((stop) => stop()));
+
 // Light/dark theme, remembered on this browser.
 document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
   const root = document.documentElement;
