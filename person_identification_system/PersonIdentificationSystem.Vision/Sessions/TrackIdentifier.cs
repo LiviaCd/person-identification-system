@@ -1,3 +1,4 @@
+using PersonIdentificationSystem.Vision.Cameras;
 using PersonIdentificationSystem.Contracts.Recognition;
 using PersonIdentificationSystem.Contracts.Vision;
 
@@ -8,10 +9,45 @@ public sealed class TrackIdentifier(
     IFaceIdentifier identifier,
     IPersonDirectory persons,
     ISightingOutbox sightings,
+    ICameraRegistry cameras,
     TimeProvider clock,
     ILogger<TrackIdentifier> logger)
 {
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(1);
+
+    // Long enough that walking past or a brief gesture does not count.
+    private static readonly TimeSpan HiddenDelay = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// Records the faces that stay in view without being good enough to identify. Only a camera that keeps
+    /// unknown faces cares: it guards a zone.
+    /// </summary>
+    public void ReportHidden(
+        RawImageFrame frame,
+        FaceTracker tracker,
+        AttemptLogThrottle throttle,
+        string camera,
+        Guid? cameraId,
+        Guid organizationId)
+    {
+        if (!KeepsUnknownFaces(cameraId))
+        {
+            return;
+        }
+
+        var now = clock.GetUtcNow();
+        foreach (var face in tracker.TakeHidden(now, HiddenDelay))
+        {
+            if (throttle.ShouldLog(null, now))
+            {
+                sightings.Add(new SightingRecorded(
+                    Guid.NewGuid(), null, 0, now, camera, cameraId, organizationId, FaceThumbnail.From(frame, face), FaceHidden: true));
+            }
+        }
+    }
+
+    private bool KeepsUnknownFaces(Guid? cameraId) =>
+        cameraId is { } registered && cameras.Find(registered)?.KeepUnknownFaces == true;
 
     public async Task IdentifyAsync(
         RawImageFrame frame,
@@ -50,10 +86,13 @@ public sealed class TrackIdentifier(
             return;
         }
 
-        // Record what the track now says, unless this result is still waiting for confirmation.
-        if (request.Track.PersonId == personId && throttle.ShouldLog(personId, now))
+        // Record what the track now says, unless this result is still waiting for confirmation. Nobody being
+        // recognized is confirmed by a second result.
+        var confirmed = personId is not null || tracker.IsConfirmedUnknown(request.Track);
+        if (confirmed && request.Track.PersonId == personId && throttle.ShouldLog(personId, now))
         {
-            sightings.Add(new SightingRecorded(Guid.NewGuid(), personId, match.Confidence, now, camera, cameraId, organizationId));
+            var image = personId is null && KeepsUnknownFaces(cameraId) ? FaceThumbnail.From(frame, request.Face) : null;
+            sightings.Add(new SightingRecorded(Guid.NewGuid(), personId, match.Confidence, now, camera, cameraId, organizationId, image));
         }
     }
 }

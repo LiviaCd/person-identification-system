@@ -1,3 +1,4 @@
+using PersonIdentificationSystem.Application.Patterns.Behavioral.Strategy.Sighting;
 using Microsoft.Extensions.Logging.Abstractions;
 using PersonIdentificationSystem.Application.Cases;
 using PersonIdentificationSystem.Contracts.Alerts;
@@ -64,8 +65,10 @@ public sealed class IdentificationObserverTests
     private static async Task<Outbox> Publish(params CaseFile[] cases)
     {
         var outbox = new Outbox();
-        var observer = new AlertPublishingObserver(new ActiveCaseProvider(new Cases(cases)), outbox);
-        await observer.OnPersonIdentifiedAsync(Seen(Now.AddDays(2)), CancellationToken.None);
+        var strategy = new PublicSafetySightingStrategy(new ActiveCaseProvider(new Cases(cases)), outbox);
+        await strategy.HandleAsync(
+            new SightingContext(null, null, Guid.NewGuid(), Person, "Test", 0.7, Now.AddDays(2), "Live video"),
+            CancellationToken.None);
         return outbox;
     }
 

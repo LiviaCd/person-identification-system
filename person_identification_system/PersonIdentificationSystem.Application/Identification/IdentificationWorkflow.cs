@@ -1,3 +1,6 @@
+using PersonIdentificationSystem.Domain.Organizations;
+using PersonIdentificationSystem.Domain.Cameras;
+using PersonIdentificationSystem.Application.Patterns.Behavioral.Strategy.Sighting;
 using PersonIdentificationSystem.Application.Common.Interfaces;
 using PersonIdentificationSystem.Contracts.Alerts;
 using PersonIdentificationSystem.Contracts.Recognition;
@@ -18,7 +21,11 @@ public sealed class IdentificationWorkflow(
     IIdentificationAttemptRepository identificationAttemptRepository,
     IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider,
-    IIdentificationEventPublisher events)
+    IIdentificationEventPublisher events,
+    ICameraRepository cameras,
+    IOrganizationRepository organizations,
+    ICurrentOrganization organization,
+    SightingStrategies strategies)
 {
     public async Task<IdentificationResultDto> MatchAndLogAsync(FaceMatch match, CancellationToken cancellationToken)
     {
@@ -49,9 +56,14 @@ public sealed class IdentificationWorkflow(
             await events.NotifyAsync(
                 new PersonIdentified(notifiedId, matchedPersonName, match.Confidence, now, "Photo"),
                 cancellationToken);
+
+            // A photo has no camera and no door: in every mode, only a person with a case matters.
+            await strategies.For(OrganizationMode.PublicSafety).HandleAsync(
+                new SightingContext(null, null, Guid.NewGuid(), notifiedId, matchedPersonName, match.Confidence, now, "Photo"),
+                cancellationToken);
         }
 
-        // Saved after notifying: a message an observer staged is committed with the attempt.
+        // Saved after the strategy: a message it staged is committed with the attempt.
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return new IdentificationResultDto(match.PersonId is not null, match.PersonId, matchedPersonName, match.Confidence);
@@ -65,22 +77,36 @@ public sealed class IdentificationWorkflow(
             return;
         }
 
-        if (sighting.PersonId is not { } personId)
+        string? personName = null;
+        if (sighting.PersonId is { } personId)
         {
-            identificationAttemptRepository.Add(IdentificationAttempt.NoMatch(sighting.Confidence, sighting.At, sighting.Id));
-        }
-        else if (await personRepository.GetByIdAsync(personId, cancellationToken) is { } person)
-        {
+            if (await personRepository.GetByIdAsync(personId, cancellationToken) is not { } person)
+            {
+                return; // deleted since the camera saw them
+            }
+
+            personName = person.FullName;
             identificationAttemptRepository.Add(
                 IdentificationAttempt.Matched(personId, sighting.Confidence, sighting.At, sighting.Id, sighting.Camera, sighting.CameraId));
             await events.NotifyAsync(
-                new PersonIdentified(personId, person.FullName, sighting.Confidence, sighting.At, "Live video", sighting.Camera),
+                new PersonIdentified(personId, personName, sighting.Confidence, sighting.At, "Live video", sighting.Camera),
                 cancellationToken);
         }
         else
         {
-            return; // deleted since the camera saw them
+            identificationAttemptRepository.Add(
+                IdentificationAttempt.NoMatch(sighting.FaceHidden ? null : sighting.Confidence, sighting.At, sighting.Id, sighting.Camera, sighting.CameraId));
         }
+
+        var current = organization.Id is { } organizationId
+            ? await organizations.GetByIdAsync(organizationId, cancellationToken)
+            : null;
+        var camera = sighting.CameraId is { } cameraId ? await cameras.GetByIdAsync(cameraId, cancellationToken) : null;
+        await strategies.For(current?.Mode ?? OrganizationMode.PublicSafety).HandleAsync(
+            new SightingContext(
+                current, camera, sighting.Id, sighting.PersonId, personName, sighting.Confidence, sighting.At,
+                "Live video", sighting.Camera, sighting.FaceImage, sighting.FaceHidden),
+            cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
     }

@@ -1,3 +1,5 @@
+using PersonIdentificationSystem.Domain.Organizations;
+using PersonIdentificationSystem.Application.Patterns.Behavioral.Strategy.Sighting;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using PersonIdentificationSystem.Application.Identification;
@@ -25,7 +27,8 @@ public sealed class RecordSightingTests : IDisposable
         _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options, new FakeOrganization());
         _db.Database.EnsureCreated();
         _workflow = new IdentificationWorkflow(
-            new PersonRepository(_db), new IdentificationAttemptRepository(_db), new UnitOfWork(_db), null!, _events);
+            new PersonRepository(_db), new IdentificationAttemptRepository(_db), new UnitOfWork(_db), null!, _events,
+            new CameraRepository(_db), new OrganizationRepository(_db), new FakeOrganization(), new SightingStrategies([new NoStrategy()]));
     }
 
     public void Dispose()
@@ -43,6 +46,13 @@ public sealed class RecordSightingTests : IDisposable
             Seen.Add(identified);
             return Task.CompletedTask;
         }
+    }
+
+    private sealed class NoStrategy : ISightingStrategy
+    {
+        public OrganizationMode Mode => OrganizationMode.PublicSafety;
+
+        public Task HandleAsync(SightingContext context, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private Task Record(SightingRecorded sighting) => _workflow.RecordSightingAsync(sighting, CancellationToken.None);

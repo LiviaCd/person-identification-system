@@ -8,6 +8,10 @@ public sealed class Organization : Entity
 {
     public const int MaxName = 200;
 
+    public const string DefaultTimeZoneId = "Europe/Chisinau";
+
+    public const int DefaultUnknownImageDays = 30;
+
     /// <summary>The organization that got everything recorded before there were organizations.</summary>
     public static readonly Guid DefaultId = new("00000000-0000-0000-0000-000000000001");
 
@@ -18,6 +22,12 @@ public sealed class Organization : Entity
     public bool IsActive { get; private set; } = true;
 
     public DateTimeOffset CreatedAtUtc { get; private set; }
+
+    /// <summary>The IANA zone in which access hours and dates are meant.</summary>
+    public string TimeZoneId { get; private set; } = DefaultTimeZoneId;
+
+    /// <summary>How long the picture of an unknown person is kept.</summary>
+    public int UnknownImageDays { get; private set; } = DefaultUnknownImageDays;
 
     /// <summary>Required by EF Core materialization.</summary>
     private Organization()
@@ -38,4 +48,7 @@ public sealed class Organization : Entity
 
         return new Organization { Name = name.Trim(), Mode = mode, CreatedAtUtc = nowUtc };
     }
+
+    public DateTime LocalTime(DateTimeOffset utc) =>
+        TimeZoneInfo.ConvertTime(utc, TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId)).DateTime;
 }

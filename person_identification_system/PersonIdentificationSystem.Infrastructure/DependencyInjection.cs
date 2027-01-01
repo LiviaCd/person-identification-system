@@ -1,3 +1,4 @@
+using PersonIdentificationSystem.Infrastructure.Access;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PersonIdentificationSystem.Contracts.Alerts;
@@ -38,6 +39,7 @@ public static class DependencyInjection
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(5) });
         services.AddHttpClient<IVisionCameraClient, HttpVisionCameraClient>(client => client.Timeout = TimeSpan.FromSeconds(5));
         services.AddHostedService<CameraSyncWorker>();
+        services.AddHostedService<UnknownImageCleanupWorker>();
         services.AddHttpClient<IAlertFeed, HttpAlertFeed>(client => client.Timeout = TimeSpan.FromSeconds(5));
 
         return services;

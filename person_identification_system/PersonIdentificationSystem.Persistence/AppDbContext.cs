@@ -31,6 +31,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
 
     public DbSet<AccessGrant> AccessGrants => Set<AccessGrant>();
 
+    public DbSet<AccessEvent> AccessEvents => Set<AccessEvent>();
+
+    public DbSet<AccessEventImage> AccessEventImages => Set<AccessEventImage>();
+
     public DbSet<CaseFile> CaseFiles => Set<CaseFile>();
 
     public DbSet<IdentificationAttempt> IdentificationAttempts => Set<IdentificationAttempt>();
@@ -54,6 +58,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
         modelBuilder.Entity<Camera>().HasQueryFilter(e => e.OrganizationId == CurrentOrganizationId);
         modelBuilder.Entity<Zone>().HasQueryFilter(e => e.OrganizationId == CurrentOrganizationId);
         modelBuilder.Entity<AccessGrant>().HasQueryFilter(e => e.OrganizationId == CurrentOrganizationId);
+        modelBuilder.Entity<AccessEvent>().HasQueryFilter(e => e.OrganizationId == CurrentOrganizationId);
+        modelBuilder.Entity<AccessEventImage>().HasQueryFilter(e => e.OrganizationId == CurrentOrganizationId);
         modelBuilder.Entity<CaseFile>().HasQueryFilter(e => e.OrganizationId == CurrentOrganizationId);
         modelBuilder.Entity<IdentificationAttempt>().HasQueryFilter(e => e.OrganizationId == CurrentOrganizationId);
     }

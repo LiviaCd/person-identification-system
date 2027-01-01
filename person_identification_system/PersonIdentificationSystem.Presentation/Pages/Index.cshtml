@@ -20,6 +20,10 @@
             <div class="empty-state">
                 <div class="empty-state__title">Signed in as @User.Identity!.Name</div>
                 <p>Your role has no access to the person files.</p>
+                @if (User.IsAccessControl() && User.IsInRole("CameraOperator"))
+                {
+                    <a class="btn btn-primary" asp-page="/AccessLog/Index">Open access log</a>
+                }
                 @if (User.IsPublicSafety())
                 {
                     <a class="btn btn-primary" asp-page="/Alerts/Index">Open alerts</a>

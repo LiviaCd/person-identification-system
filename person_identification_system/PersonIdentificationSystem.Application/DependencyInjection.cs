@@ -1,3 +1,5 @@
+using PersonIdentificationSystem.Application.Patterns.Behavioral.Strategy.Sighting;
+using PersonIdentificationSystem.Application.Access;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,12 +31,16 @@ public static class DependencyInjection
 
         services.AddScoped<CameraPlacement>();
         services.AddScoped<IdentificationWorkflow>();
+        services.AddScoped<ISightingStrategy, PublicSafetySightingStrategy>();
+        services.AddScoped<ISightingStrategy, AccessControlSightingStrategy>();
+        services.AddScoped<SightingStrategies>();
+        services.AddScoped<UnknownImageRetention>();
+        services.AddSingleton(new AccessOptions());
         services.AddSingleton<ICameraTravelTimes, UnrestrictedCameraTravelTimes>();
 
         // Module boundaries. Extracting a module means replacing its registration with a client.
         services.AddScoped<IActiveCaseProvider, ActiveCaseProvider>();
 
-        services.AddScoped<IIdentificationObserver, AlertPublishingObserver>();
         services.AddScoped<IIdentificationObserver, IdentificationLogObserver>();
         services.AddScoped<IdentificationSubject>();
         services.AddScoped<IIdentificationEventPublisher>(provider => provider.GetRequiredService<IdentificationSubject>());

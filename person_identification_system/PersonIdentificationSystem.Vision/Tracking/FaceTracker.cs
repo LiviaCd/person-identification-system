@@ -123,11 +123,41 @@ public sealed class FaceTracker(ILogger? logger = null)
                 track.IsLowQuality = !isGoodEnough(track.Face);
                 if (!track.IsLowQuality)
                 {
+                    track.HiddenSince = null;
                     return new IdentificationRequest(track, track.Face, track.Generation, track.BriefGaps);
                 }
+
+                track.HiddenSince ??= now;
             }
 
             return null;
+        }
+    }
+
+    /// <summary>
+    /// The faces that have been in view, for at least <paramref name="after"/>, without ever being good enough
+    /// to identify. Each track is given once.
+    /// </summary>
+    public IReadOnlyList<DetectedFace> TakeHidden(DateTimeOffset now, TimeSpan after)
+    {
+        lock (_gate)
+        {
+            var hidden = _tracks
+                .Where(t => t.IsVisible && !t.HiddenReported && t.PersonId is null && now - t.HiddenSince >= after)
+                .ToList();
+            hidden.ForEach(t => t.HiddenReported = true);
+            return hidden.Select(t => t.Face).ToList();
+        }
+    }
+
+    /// <summary>
+    /// Whether nobody was recognized twice in a row. One such result may be a passing bad frame.
+    /// </summary>
+    public bool IsConfirmedUnknown(Track track)
+    {
+        lock (_gate)
+        {
+            return track is { IsIdentified: true, PersonId: null, UnknownStreak: > 0 };
         }
     }
 
@@ -379,5 +409,10 @@ public sealed class FaceTracker(ILogger? logger = null)
         internal int BriefGaps { get; set; }
 
         internal string? SimilarTo { get; set; }
+
+        /// <summary>Since when the face has not been good enough to identify.</summary>
+        internal DateTimeOffset? HiddenSince { get; set; }
+
+        internal bool HiddenReported { get; set; }
     }
 }

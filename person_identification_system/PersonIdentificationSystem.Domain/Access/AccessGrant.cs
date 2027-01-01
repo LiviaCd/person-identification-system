@@ -67,4 +67,34 @@ public sealed class AccessGrant : Entity, IOrganizationOwned
             ValidUntil = validUntil,
         };
     }
+
+    /// <summary>
+    /// The day whose hours hold this moment, or null when none do. Hours that pass midnight belong to the
+    /// day they start on. The end hour itself is outside.
+    /// </summary>
+    public DateOnly? ShiftDate(DateTime local)
+    {
+        var date = DateOnly.FromDateTime(local);
+        var time = TimeOnly.FromDateTime(local);
+        if (FromTime is { } from && ToTime is { } to)
+        {
+            if (from < to)
+            {
+                return time >= from && time < to && HasDay(date) ? date : null;
+            }
+
+            if (time < to)
+            {
+                date = date.AddDays(-1);
+            }
+            else if (time < from)
+            {
+                return null;
+            }
+        }
+
+        return HasDay(date) ? date : null;
+    }
+
+    private bool HasDay(DateOnly date) => Days.HasFlag((AccessDays)(1 << (((int)date.DayOfWeek + 6) % 7)));
 }

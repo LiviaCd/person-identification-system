@@ -46,6 +46,7 @@ public static class AuthSetup
             .AddPolicy(Policies.Administration, policy => policy.RequireRole(nameof(UserRole.Administrator)))
             .AddPolicy(Policies.PublicSafety, policy => policy.RequireAssertion(c => c.User.IsPublicSafety()))
             .AddPolicy(Policies.AccessControl, policy => policy.RequireAssertion(c => c.User.IsAccessControl()))
+            .AddPolicy(Policies.AccessLog, policy => policy.RequireRole(nameof(UserRole.Administrator), nameof(UserRole.CameraOperator)))
             .AddPolicy(Policies.PlatformAdministration, policy => policy.RequireRole(nameof(UserRole.PlatformAdministrator)));
 
         return services;

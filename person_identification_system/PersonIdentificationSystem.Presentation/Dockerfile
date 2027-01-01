@@ -15,6 +15,7 @@ RUN apt-get update \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
         aspnetcore-runtime-9.0 \
+        tzdata \
         libgtk2.0-0 libgomp1 ffmpeg libtesseract4 libtiff5 libopenexr25 \
     && rm -rf /var/lib/apt/lists/*
 RUN groupadd -r app && useradd -r -g app -m app

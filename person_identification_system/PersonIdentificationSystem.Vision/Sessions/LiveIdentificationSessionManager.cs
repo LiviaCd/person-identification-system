@@ -172,6 +172,9 @@ public sealed class LiveIdentificationSessionManager(
 
                     var request = session.Tracker.NextToIdentify(
                         DateTimeOffset.UtcNow, face => FaceQuality.IsGoodEnough(frame, face));
+                    identifier.ReportHidden(
+                        frame, session.Tracker, session.HistoryThrottle, session.Camera, session.CameraId, session.OrganizationId);
+
                     if (request is not null)
                     {
                         identification = Task.Run(

@@ -50,6 +50,6 @@ public sealed class IdentificationAttempt : Entity, IOrganizationOwned
     public static IdentificationAttempt Matched(Guid personId, double confidence, DateTimeOffset nowUtc, Guid? id = null, string? camera = null, Guid? cameraId = null) =>
         new(personId, confidence, IdentificationOutcome.Matched, nowUtc, camera, cameraId) { Id = id ?? Guid.NewGuid() };
 
-    public static IdentificationAttempt NoMatch(double? bestConfidence, DateTimeOffset nowUtc, Guid? id = null) =>
-        new(null, bestConfidence, IdentificationOutcome.NoMatch, nowUtc) { Id = id ?? Guid.NewGuid() };
+    public static IdentificationAttempt NoMatch(double? bestConfidence, DateTimeOffset nowUtc, Guid? id = null, string? camera = null, Guid? cameraId = null) =>
+        new(null, bestConfidence, IdentificationOutcome.NoMatch, nowUtc, camera, cameraId) { Id = id ?? Guid.NewGuid() };
 }

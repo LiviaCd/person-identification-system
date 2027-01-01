@@ -22,6 +22,9 @@ public static class Policies
     /// <summary>Zones, for organizations that control who gets where.</summary>
     public const string AccessControl = nameof(AccessControl);
 
+    /// <summary>The access log with the pictures of unknown people: administrators and camera operators.</summary>
+    public const string AccessLog = nameof(AccessLog);
+
     public static string DisplayName(UserRole role) => role switch
     {
         UserRole.Administrator => "Company administrator",

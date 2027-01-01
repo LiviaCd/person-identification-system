@@ -15,5 +15,7 @@ public sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organiz
         builder.Property(o => o.Mode).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(o => o.IsActive);
         builder.Property(o => o.CreatedAtUtc);
+        builder.Property(o => o.TimeZoneId).HasMaxLength(64).IsRequired().HasDefaultValue(Organization.DefaultTimeZoneId);
+        builder.Property(o => o.UnknownImageDays).HasDefaultValue(Organization.DefaultUnknownImageDays);
     }
 }

@@ -107,6 +107,8 @@ services:
       RabbitMq__Host: rabbitmq
       RabbitMq__UserName: pid
       RabbitMq__Password: "${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}"
+      # How sure a face match must be to allow access, from 0 to 1.
+      Access__MinimumConfidence: "${ACCESS_MIN_CONFIDENCE:-0.5}"
       Recognition__Url: "http://recognition:8080"
       Recognition__ApiKey: "${RECOGNITION_API_KEY:?Set RECOGNITION_API_KEY}"
       # For a webcam, run Vision outside Docker and set VISION_URL=http://host.docker.internal:8083

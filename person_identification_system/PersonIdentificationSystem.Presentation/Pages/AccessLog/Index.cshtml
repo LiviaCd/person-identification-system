@@ -1,0 +1,114 @@
+@page
+@using System.Globalization
+@using PersonIdentificationSystem.Domain.Access
+@using PersonIdentificationSystem.Domain.Users
+@model PersonIdentificationSystem.Presentation.Pages.AccessLog.IndexModel
+@{
+    ViewData["Title"] = "Access log";
+    var inv = CultureInfo.InvariantCulture;
+    var canOpenPersons = User.IsInRole(nameof(UserRole.Administrator));
+    string ReasonText(AccessDenialReason reason) => reason switch
+    {
+        AccessDenialReason.UnknownPerson => "Unknown person",
+        AccessDenialReason.FaceNotVisible => "Face not visible",
+        AccessDenialReason.LowConfidence => "Match not sure enough",
+        AccessDenialReason.NoAccessToZone => "No access to this zone",
+        AccessDenialReason.OutsideSchedule => "Outside the allowed days or hours",
+        AccessDenialReason.NotYetValid => "Access not valid yet",
+        AccessDenialReason.Expired => "Access expired",
+        _ => reason.ToString(),
+    };
+}
+
+<div class="page">
+    <div class="page__header">
+        <div>
+            <h1 class="page__title">Access log</h1>
+            <p class="page__subtitle">@Model.Result.TotalCount event(s). Pictures of unknown people are removed after a while.</p>
+        </div>
+    </div>
+
+    @if (Model.Result.Items.Count == 0)
+    {
+        <div class="card">
+            <div class="empty-state">
+                <div class="empty-state__title">Nothing seen yet</div>
+                <p>Events appear when a camera of a zone sees a face.</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data">
+                <thead>
+                    <tr>
+                        <th>When</th>
+                        <th>Where</th>
+                        <th>Person</th>
+                        <th>Decision</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Result.Items)
+                    {
+                        <tr>
+                            <td>@item.LocalTime.ToString("MMM d, yyyy HH:mm:ss", inv)</td>
+                            <td class="cell-primary">
+                                @item.Zone
+                                <div class="field__hint">@item.Camera@(item.Direction is { } direction ? $", {direction.ToString().ToLowerInvariant()}" : null)</div>
+                            </td>
+                            <td>
+                                @if (item.PersonId is { } personId)
+                                {
+                                    if (canOpenPersons)
+                                    {
+                                        <a class="link-accent" asp-page="/Persons/Details" asp-route-id="@personId">@item.PersonName</a>
+                                    }
+                                    else
+                                    {
+                                        @item.PersonName
+                                    }
+                                }
+                                else if (item.HasImage)
+                                {
+                                    <a href="~/api/access-events/@item.Id/image" target="_blank" rel="noopener">
+                                        <img src="~/api/access-events/@item.Id/image" alt="Unknown face" width="56" height="56" loading="lazy" style="object-fit: cover; border-radius: 6px;" />
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="field__hint">Unknown</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="badge badge-@(item.Decision == AccessDecision.Allowed ? "success" : "danger")">@item.Decision</span>
+                                @if (item.Reason is { } reason)
+                                {
+                                    <div class="field__hint">@ReasonText(reason)</div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.Result.TotalPages > 1)
+        {
+            <div class="pagination">
+                <span>Page @Model.Result.Page of @Model.Result.TotalPages</span>
+                <div class="pagination__controls">
+                    @if (Model.Result.Page > 1)
+                    {
+                        <a class="btn btn-secondary btn-sm" asp-page="/AccessLog/Index" asp-route-p="@(Model.Result.Page - 1)">Newer</a>
+                    }
+                    @if (Model.Result.Page < Model.Result.TotalPages)
+                    {
+                        <a class="btn btn-secondary btn-sm" asp-page="/AccessLog/Index" asp-route-p="@(Model.Result.Page + 1)">Older</a>
+                    }
+                </div>
+            </div>
+        }
+    }
+</div>

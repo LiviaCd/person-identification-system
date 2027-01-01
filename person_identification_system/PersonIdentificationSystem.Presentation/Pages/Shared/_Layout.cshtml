@@ -62,6 +62,13 @@
                             Camera wall
                         </a>
                     }
+                    @if (User.IsAccessControl() && (isAdmin || User.IsInRole("CameraOperator")))
+                    {
+                        <a class="@IsActive("/AccessLog")" asp-page="/AccessLog/Index">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l2 2 4-4M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z" /></svg>
+                            Access log
+                        </a>
+                    }
                     @if (User.IsPublicSafety())
                     {
                         <a class="@IsActive("/Alerts")" asp-page="/Alerts/Index">

@@ -36,6 +36,7 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IZoneRepository, ZoneRepository>();
         services.AddScoped<IAccessGrantRepository, AccessGrantRepository>();
+        services.AddScoped<IAccessEventRepository, AccessEventRepository>();
         services.AddScoped<ICaseFileRepository, CaseFileRepository>();
         services.AddScoped<IAlertOutbox, AlertOutbox>();
         services.AddScoped<IRecognitionOutbox, RecognitionOutbox>();

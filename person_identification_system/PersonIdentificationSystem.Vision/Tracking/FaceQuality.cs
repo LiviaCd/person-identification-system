@@ -1,8 +1,8 @@
 namespace PersonIdentificationSystem.Vision.Tracking;
 
 /// <summary>
-/// Rejects faces too small, too blurred or too turned away to give a reliable embedding. The
-/// thresholds are deliberately lenient: tune them against the camera in use.
+/// Rejects faces cut by the edge of the picture, too small, too blurred, too turned or too tilted to give
+/// a reliable embedding. The thresholds are deliberately lenient: tune them against the camera in use.
 /// </summary>
 public static class FaceQuality
 {
@@ -11,9 +11,19 @@ public static class FaceQuality
     private const float MaxNoseOffset = 0.4f;
     private const int SampleSize = 64;
 
+    // A face this close to the edge of the picture continues outside it.
+    private const float EdgeMargin = 2;
+
+    // Where the nose sits from the eyes (0) to the mouth (1). Frontal faces measured 0.39 to 0.64;
+    // faces seen from well below, which were not recognized, 0.26 and less.
+    private const float MinNoseDrop = 0.28f;
+    private const float MaxNoseDrop = 0.8f;
+
     public static bool IsGoodEnough(RawImageFrame frame, DetectedFace face) =>
         Math.Min(face.Box.Width, face.Box.Height) >= MinSize
+        && IsWhole(frame, face)
         && IsFacingCamera(face.Landmarks)
+        && IsLevel(face.Landmarks)
         && Sharpness(frame, face.Box) >= MinSharpness;
 
     /// <summary>
@@ -38,6 +48,39 @@ public static class FaceQuality
         // Position of the nose along the line between the eyes (0 and 1 are the eyes).
         var position = ((nose.X - first.X) * dx + (nose.Y - first.Y) * dy) / lengthSquared;
         return Math.Abs(position - 0.5f) <= MaxNoseOffset;
+    }
+
+    /// <summary>The face and its landmarks are all inside the picture.</summary>
+    public static bool IsWhole(RawImageFrame frame, DetectedFace face)
+    {
+        bool Inside(float x, float y) =>
+            x >= EdgeMargin && y >= EdgeMargin && x <= frame.Width - EdgeMargin && y <= frame.Height - EdgeMargin;
+
+        var box = face.Box;
+        return Inside(box.X, box.Y)
+            && Inside(box.X + box.Width, box.Y + box.Height)
+            && face.Landmarks.All(p => Inside(p.X, p.Y));
+    }
+
+    /// <summary>Not looked at from well below or above: the nose is between the eyes and the mouth.</summary>
+    public static bool IsLevel(IReadOnlyList<FacePoint> landmarks)
+    {
+        if (landmarks.Count < 5)
+        {
+            return true;
+        }
+
+        var eyes = new FacePoint((landmarks[0].X + landmarks[1].X) / 2, (landmarks[0].Y + landmarks[1].Y) / 2);
+        var mouth = new FacePoint((landmarks[3].X + landmarks[4].X) / 2, (landmarks[3].Y + landmarks[4].Y) / 2);
+        var (dx, dy) = (mouth.X - eyes.X, mouth.Y - eyes.Y);
+        var lengthSquared = dx * dx + dy * dy;
+        if (lengthSquared == 0)
+        {
+            return false;
+        }
+
+        var drop = ((landmarks[2].X - eyes.X) * dx + (landmarks[2].Y - eyes.Y) * dy) / lengthSquared;
+        return drop is >= MinNoseDrop and <= MaxNoseDrop;
     }
 
     /// <summary>Variance of the Laplacian over the face, sampled to a fixed size. Higher is sharper.</summary>
