@@ -2,10 +2,10 @@ namespace PersonIdentificationSystem.Domain.Faces;
 
 public interface IFaceTemplateRepository
 {
-    /// <summary>All face templates across all persons, for identification matching.</summary>
-    Task<IReadOnlyList<FaceTemplate>> GetAllAsync(CancellationToken cancellationToken);
+    /// <summary>All face templates of one organization, for identification matching.</summary>
+    Task<IReadOnlyList<FaceTemplate>> GetAllAsync(Guid organizationId, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<FaceTemplate>> GetByPersonsAsync(IReadOnlyCollection<Guid> personIds, CancellationToken cancellationToken);
+    Task<IReadOnlyList<FaceTemplate>> GetByPersonsAsync(Guid organizationId, IReadOnlyCollection<Guid> personIds, CancellationToken cancellationToken);
 
     void Add(FaceTemplate template);
 

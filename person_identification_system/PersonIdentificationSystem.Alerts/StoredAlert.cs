@@ -5,6 +5,7 @@ namespace PersonIdentificationSystem.Alerts;
 public sealed class StoredAlert
 {
     public int Id { get; set; }
+    public Guid OrganizationId { get; set; }
     public Guid CaseId { get; set; }
     public CaseType Type { get; set; }
     public string? ReferenceNumber { get; set; }

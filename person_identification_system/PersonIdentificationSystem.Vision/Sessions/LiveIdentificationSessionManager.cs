@@ -33,26 +33,26 @@ public sealed class LiveIdentificationSessionManager(
     // One gate per camera: opening a source takes seconds, and until then the session is not listed.
     private readonly ConcurrentDictionary<Guid, object> _cameraGates = new();
 
-    public Guid StartSession(string videoSource, Guid? cameraId = null, string? label = null)
+    public Guid StartSession(string videoSource, Guid? cameraId = null, string? label = null, Guid organizationId = default)
     {
         if (cameraId is not { } id)
         {
-            return OpenSession(videoSource, null, label);
+            return OpenSession(videoSource, null, label, organizationId);
         }
 
         // A camera is connected to once: whoever asks while it is opening waits and gets the same session.
         lock (_cameraGates.GetOrAdd(id, _ => new object()))
         {
-            return FindRunningSession(id) ?? OpenSession(videoSource, id, label);
+            return FindRunningSession(id) ?? OpenSession(videoSource, id, label, organizationId);
         }
     }
 
-    private Guid OpenSession(string videoSource, Guid? cameraId, string? label)
+    private Guid OpenSession(string videoSource, Guid? cameraId, string? label, Guid organizationId)
     {
         var frameSource = frameSourceFactory.Open(videoSource);
 
         var sessionId = Guid.NewGuid();
-        var session = new Session(frameSource, new CancellationTokenSource(), DateTimeOffset.UtcNow, new FaceTracker(logger), label ?? CameraLabel.From(videoSource), cameraId);
+        var session = new Session(frameSource, new CancellationTokenSource(), DateTimeOffset.UtcNow, new FaceTracker(logger), label ?? CameraLabel.From(videoSource), cameraId, organizationId);
         _sessions[sessionId] = session;
 
         session.LoopTask = Task.Run(() => RunSessionAsync(sessionId, session));
@@ -176,7 +176,7 @@ public sealed class LiveIdentificationSessionManager(
                     {
                         identification = Task.Run(
                             () => identifier.IdentifyAsync(
-                                frame, session.Tracker, request, session.HistoryThrottle, session.Camera, session.CameraId, cancellationToken),
+                                frame, session.Tracker, request, session.HistoryThrottle, session.Camera, session.CameraId, session.OrganizationId, cancellationToken),
                             cancellationToken);
                     }
                 }
@@ -234,6 +234,9 @@ public sealed class LiveIdentificationSessionManager(
         }
     }
 
+    public Guid? FindOrganization(Guid sessionId) =>
+        _sessions.TryGetValue(sessionId, out var session) ? session.OrganizationId : null;
+
     public Guid? FindRunningSession(Guid cameraId) =>
         _sessions.FirstOrDefault(s => s.Value.CameraId == cameraId && s.Value.IsRunning) is { Value: not null } found
             ? found.Key
@@ -282,9 +285,11 @@ public sealed class LiveIdentificationSessionManager(
 
     private sealed record CapturedFrame(RawImageFrame Raw, DateTimeOffset CapturedAtUtc);
 
-    private sealed class Session(IVideoFrameSource frameSource, CancellationTokenSource cts, DateTimeOffset startedAtUtc, FaceTracker tracker, string camera, Guid? cameraId)
+    private sealed class Session(IVideoFrameSource frameSource, CancellationTokenSource cts, DateTimeOffset startedAtUtc, FaceTracker tracker, string camera, Guid? cameraId, Guid organizationId)
     {
         private volatile TaskCompletionSource<byte[]?> _nextFrame = NewFrameSignal();
+
+        public Guid OrganizationId { get; } = organizationId;
 
         public IVideoFrameSource FrameSource { get; } = frameSource;
 

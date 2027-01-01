@@ -8,6 +8,8 @@ namespace PersonIdentificationSystem.Domain.Faces;
 /// </summary>
 public sealed class FaceTemplate : Entity
 {
+    public Guid OrganizationId { get; private set; }
+
     public Guid PersonId { get; private set; }
 
     public float[] Embedding { get; private set; }
@@ -31,8 +33,8 @@ public sealed class FaceTemplate : Entity
         Embedding = [];
     }
 
-    public static FaceTemplate Create(Guid personId, FaceEmbedding embedding, DateTimeOffset nowUtc, byte[]? thumbnail = null) =>
-        new(personId, embedding.ToArray(), nowUtc, thumbnail is { Length: > 0 } ? thumbnail : null);
+    public static FaceTemplate Create(Guid organizationId, Guid personId, FaceEmbedding embedding, DateTimeOffset nowUtc, byte[]? thumbnail = null) =>
+        new(personId, embedding.ToArray(), nowUtc, thumbnail is { Length: > 0 } ? thumbnail : null) { OrganizationId = organizationId };
 
     public FaceEmbedding ToFaceEmbedding() => FaceEmbedding.Create(Embedding);
 }

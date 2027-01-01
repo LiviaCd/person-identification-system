@@ -17,6 +17,15 @@ public sealed class CameraRepository(AppDbContext dbContext) : ICameraRepository
         return dbContext.Cameras.AnyAsync(c => c.Name.ToLower() == lower && c.Id != exceptId, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Camera>> GetAllOfAllOrganizationsAsync(CancellationToken cancellationToken) =>
+        await dbContext.Cameras.IgnoreQueryFilters().AsNoTracking().ToListAsync(cancellationToken);
+
+    public Task<Guid?> FindOrganizationAsync(Guid cameraId, CancellationToken cancellationToken) =>
+        dbContext.Cameras.IgnoreQueryFilters()
+            .Where(c => c.Id == cameraId)
+            .Select(c => (Guid?)c.OrganizationId)
+            .FirstOrDefaultAsync(cancellationToken);
+
     public void Add(Camera camera) => dbContext.Cameras.Add(camera);
 
     public void Remove(Camera camera) => dbContext.Cameras.Remove(camera);

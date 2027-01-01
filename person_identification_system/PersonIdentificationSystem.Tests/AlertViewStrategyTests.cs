@@ -20,8 +20,14 @@ public sealed class AlertViewStrategyTests
         new(Guid.NewGuid(), type, "REF", Guid.NewGuid(), "Test", 0.7, "Photo", Now, Now, 1);
 
     [Fact]
-    public void EveryRoleHasExactlyOneStrategy() =>
-        Assert.All(Enum.GetValues<UserRole>(), role => Assert.Single(Strategies, s => s.Handles(role)));
+    public void EveryRoleOfAnOrganizationHasExactlyOneStrategy() =>
+        Assert.All(
+            Enum.GetValues<UserRole>().Where(r => r != UserRole.PlatformAdministrator),
+            role => Assert.Single(Strategies, s => s.Handles(role)));
+
+    [Fact]
+    public void ThePlatformAdministratorSeesNoAlerts() =>
+        Assert.DoesNotContain(Strategies, s => s.Handles(UserRole.PlatformAdministrator));
 
     [Fact]
     public void FullAccessSeesEverything()

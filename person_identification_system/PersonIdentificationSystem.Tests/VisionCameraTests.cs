@@ -145,6 +145,8 @@ public sealed class VisionCameraTests
 
     private sealed class FakeCameras(params Camera[] cameras) : ICameraRepository
     {
+        public Task<IReadOnlyList<Camera>> GetAllOfAllOrganizationsAsync(CancellationToken cancellationToken) => GetAllAsync(cancellationToken);
+        public Task<Guid?> FindOrganizationAsync(Guid cameraId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<Camera?> GetByIdAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult(cameras.FirstOrDefault(c => c.Id == id));
         public Task<IReadOnlyList<Camera>> GetAllAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Camera>>(cameras);
         public Task<bool> NameExistsAsync(string name, Guid? exceptId, CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -185,6 +187,7 @@ public sealed class VisionCameraTests
 
     private sealed class FakeSessions : ILiveIdentificationSessionManager
     {
+        public Guid? FindOrganization(Guid sessionId) => null;
         public List<Guid> Stopped { get; } = [];
 
         public int StopSessionsOfCamera(Guid cameraId)
@@ -194,7 +197,7 @@ public sealed class VisionCameraTests
         }
 
         public Guid? FindRunningSession(Guid cameraId) => throw new NotSupportedException();
-        public Guid StartSession(string videoSource, Guid? cameraId = null, string? label = null) => throw new NotSupportedException();
+        public Guid StartSession(string videoSource, Guid? cameraId = null, string? label = null, Guid organizationId = default) => throw new NotSupportedException();
         public LiveSessionSnapshot? GetSnapshot(Guid sessionId) => throw new NotSupportedException();
         public byte[]? GetLatestFrame(Guid sessionId) => throw new NotSupportedException();
         public IAsyncEnumerable<byte[]> StreamFramesAsync(Guid sessionId, CancellationToken cancellationToken) => throw new NotSupportedException();

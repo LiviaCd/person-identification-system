@@ -1,3 +1,4 @@
+using PersonIdentificationSystem.Domain.Organizations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
@@ -62,13 +63,20 @@ public sealed class AccountService(
             ],
             CookieAuthenticationDefaults.AuthenticationScheme);
 
+        if (user.OrganizationId != Guid.Empty)
+        {
+            identity.AddClaim(new Claim(OrganizationClaim.Type, user.OrganizationId.ToString()));
+        }
+
         return new ClaimsPrincipal(identity);
     }
 
     /// <summary>Whether a sign-in cookie still belongs to an active, unchanged account.</summary>
     public async Task<bool> IsStillValidAsync(ClaimsPrincipal principal, CancellationToken cancellationToken)
     {
-        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
+        // A cookie from before there were organizations has no claim for it: sign in again.
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
+            || (!principal.IsInRole(nameof(UserRole.PlatformAdministrator)) && !principal.HasClaim(c => c.Type == OrganizationClaim.Type)))
         {
             return false;
         }
@@ -84,7 +92,7 @@ public sealed class AccountService(
     }
 
     public async Task CreateAsync(
-        string userName, string password, string institution, UserRole role, CancellationToken cancellationToken)
+        string userName, string password, string institution, UserRole role, Guid organizationId, CancellationToken cancellationToken)
     {
         if (password.Length < MinPasswordLength)
         {
@@ -97,16 +105,20 @@ public sealed class AccountService(
             throw new DomainException("That user name is already taken.");
         }
 
+        user.AssignTo(organizationId);
         user.SetPasswordHash(Hasher.HashPassword(user, password));
         users.Add(user);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         logger.LogInformation("Account {UserName} created with role {Role}", user.UserName, user.Role);
     }
 
-    public async Task SetActiveAsync(Guid id, bool isActive, CancellationToken cancellationToken)
+    public async Task SetActiveAsync(Guid id, bool isActive, Guid organizationId, CancellationToken cancellationToken)
     {
-        var user = await users.GetByIdAsync(id, cancellationToken)
-            ?? throw new DomainException("That account does not exist.");
+        var user = await users.GetByIdAsync(id, cancellationToken);
+        if (user is null || user.OrganizationId != organizationId)
+        {
+            throw new DomainException("That account does not exist.");
+        }
 
         user.SetActive(isActive);
         await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -114,25 +126,37 @@ public sealed class AccountService(
         logger.LogInformation("Account {UserName} active: {IsActive}", user.UserName, isActive);
     }
 
-    /// <summary>Creates the first administrator from configuration, if there are no accounts.</summary>
+    /// <summary>
+    /// Makes sure the "admin" account manages the platform: creates it from configuration, or moves the one
+    /// that administered the first organization.
+    /// </summary>
     public async Task EnsureAdministratorAsync(IConfiguration configuration, CancellationToken cancellationToken)
     {
-        if (await users.AnyAsync(cancellationToken))
+        var userName = configuration["Auth:AdminUserName"] ?? "admin";
+        var existing = await users.GetByUserNameAsync(User.Normalize(userName), cancellationToken);
+        if (existing is { Role: UserRole.Administrator } && existing.OrganizationId == Organization.DefaultId)
+        {
+            existing.MakePlatformAdministrator();
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            logger.LogInformation("Account {UserName} now administers the platform", existing.UserName);
+            return;
+        }
+
+        if (await users.AnyWithRoleAsync(UserRole.PlatformAdministrator, cancellationToken))
         {
             return;
         }
 
         var password = configuration["Auth:AdminPassword"];
-        if (string.IsNullOrEmpty(password) || password.Length < MinPasswordLength)
+        if (existing is not null || string.IsNullOrEmpty(password) || password.Length < MinPasswordLength)
         {
             logger.LogWarning(
-                "No accounts exist and nobody can sign in. Set Auth:AdminPassword (at least {Length} characters) and restart",
+                "No administrator exists. Set Auth:AdminPassword (at least {Length} characters) for an unused user name and restart",
                 MinPasswordLength);
             return;
         }
 
-        await CreateAsync(
-            configuration["Auth:AdminUserName"] ?? "admin", password, "System", UserRole.Administrator, cancellationToken);
+        await CreateAsync(userName, password, "Platform", UserRole.PlatformAdministrator, Guid.Empty, cancellationToken);
     }
 
     private static string CacheKey(Guid id) => $"security-stamp:{id}";

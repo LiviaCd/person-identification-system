@@ -1,10 +1,13 @@
+using PersonIdentificationSystem.Domain.Organizations;
 using PersonIdentificationSystem.Domain.Common;
 using PersonIdentificationSystem.Domain.Exceptions;
 
 namespace PersonIdentificationSystem.Domain.Persons;
 
-public sealed class Person : Entity
+public sealed class Person : Entity, IOrganizationOwned
 {
+    public Guid OrganizationId { get; private set; }
+
     public string FullName { get; private set; }
 
     public string? ExternalReference { get; private set; }

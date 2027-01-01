@@ -1,3 +1,5 @@
+using PersonIdentificationSystem.Domain.Cameras;
+using PersonIdentificationSystem.Application.Common.Interfaces;
 using System.Text.Json;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
@@ -74,8 +76,22 @@ public sealed class SightingConsumer(
                     ?? throw new JsonException("Empty sighting.");
                 using (var scope = scopes.CreateScope())
                 {
-                    await scope.ServiceProvider.GetRequiredService<ISender>()
-                        .Send(new RecordSightingCommand(sighting), stoppingToken);
+                    // The camera says whose sighting it is; the message only when there is no camera.
+                    var owner = sighting.CameraId is { } cameraId
+                        ? await scope.ServiceProvider.GetRequiredService<ICameraRepository>()
+                            .FindOrganizationAsync(cameraId, stoppingToken)
+                        : null;
+                    var organizationId = owner ?? sighting.OrganizationId;
+                    if (organizationId != Guid.Empty)
+                    {
+                        scope.ServiceProvider.GetRequiredService<ICurrentOrganization>().Use(organizationId);
+                        await scope.ServiceProvider.GetRequiredService<ISender>()
+                            .Send(new RecordSightingCommand(sighting), stoppingToken);
+                    }
+                    else
+                    {
+                        logger.LogWarning("A sighting of no known organization was dropped");
+                    }
                 }
 
                 await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, stoppingToken);

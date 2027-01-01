@@ -18,7 +18,8 @@ builder.Services.AddRazorPages(options =>
     }
 
     options.Conventions.AuthorizeFolder("/Users", Policies.Administration);
-    options.Conventions.AuthorizeFolder("/Logs", Policies.Administration);
+    options.Conventions.AuthorizeFolder("/Logs", Policies.PlatformAdministration);
+    options.Conventions.AuthorizeFolder("/Organizations", Policies.PlatformAdministration);
     options.Conventions.AllowAnonymousToPage("/Account/Login");
     options.Conventions.AllowAnonymousToPage("/Error");
 });

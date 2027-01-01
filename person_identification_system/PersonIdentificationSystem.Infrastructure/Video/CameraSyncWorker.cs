@@ -34,7 +34,7 @@ public sealed class CameraSyncWorker(
             try
             {
                 using var scope = scopes.CreateScope();
-                var cameras = await scope.ServiceProvider.GetRequiredService<ICameraRepository>().GetAllAsync(stoppingToken);
+                var cameras = await scope.ServiceProvider.GetRequiredService<ICameraRepository>().GetAllOfAllOrganizationsAsync(stoppingToken);
                 await scope.ServiceProvider.GetRequiredService<IVisionCameraClient>()
                     .ReplaceAllAsync(cameras.Select(CameraRegistrations.From).ToList(), stoppingToken);
             }

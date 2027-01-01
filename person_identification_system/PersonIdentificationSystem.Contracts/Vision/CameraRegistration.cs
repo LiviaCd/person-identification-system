@@ -5,4 +5,4 @@ namespace PersonIdentificationSystem.Contracts.Vision;
 /// (a device number, a stream URL or a file path) and may hold a password: never log it.
 /// Vision keeps a live session running for a camera that is <paramref name="Monitored"/>.
 /// </summary>
-public sealed record CameraRegistration(Guid Id, string Name, string Source, bool Monitored = false);
+public sealed record CameraRegistration(Guid Id, string Name, string Source, bool Monitored = false, Guid OrganizationId = default);

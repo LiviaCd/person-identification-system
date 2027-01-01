@@ -1,3 +1,4 @@
+using PersonIdentificationSystem.Domain.Organizations;
 using PersonIdentificationSystem.Domain.Common;
 using PersonIdentificationSystem.Domain.Exceptions;
 using PersonIdentificationSystem.Domain.Patterns.Behavioral.State;
@@ -10,8 +11,10 @@ namespace PersonIdentificationSystem.Domain.Cameras;
 /// <see cref="Patterns.Creational.Builder.CameraBuilder"/>. Its connection status follows the
 /// State pattern: see <see cref="ICameraState"/>.
 /// </summary>
-public sealed class Camera : Entity
+public sealed class Camera : Entity, IOrganizationOwned
 {
+    public Guid OrganizationId { get; private set; }
+
     public string Name { get; internal set; } = string.Empty;
 
     public CameraKind Kind { get; internal set; }

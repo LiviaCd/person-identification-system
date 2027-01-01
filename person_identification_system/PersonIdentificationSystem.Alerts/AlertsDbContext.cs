@@ -8,8 +8,11 @@ public sealed class AlertsDbContext(DbContextOptions<AlertsDbContext> options) :
 
     public DbSet<StoredAlert> Alerts => Set<StoredAlert>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
         modelBuilder.Entity<StoredAlert>().HasIndex(a => new { a.CaseId, a.LastSeenAt });
+        modelBuilder.Entity<StoredAlert>().HasIndex(a => new { a.OrganizationId, a.LastSeenAt });
+    }
 
     // PostgreSQL stores DateTimeOffset as timestamptz. SQLite, which the tests use, cannot sort it,
     // so there the times are stored as UTC ticks.

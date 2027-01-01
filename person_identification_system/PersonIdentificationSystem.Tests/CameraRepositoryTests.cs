@@ -19,7 +19,7 @@ public sealed class CameraRepositoryTests : IDisposable
     public CameraRepositoryTests()
     {
         _connection.Open();
-        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
+        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options, new FakeOrganization());
         _db.Database.EnsureCreated();
         _cameras = new CameraRepository(_db);
     }

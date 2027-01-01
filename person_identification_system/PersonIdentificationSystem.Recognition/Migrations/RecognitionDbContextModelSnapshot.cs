@@ -35,6 +35,9 @@ namespace PersonIdentificationSystem.Recognition.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("PersonId")
                         .HasColumnType("uuid");
 
@@ -43,6 +46,8 @@ namespace PersonIdentificationSystem.Recognition.Migrations
                         .HasColumnType("bytea");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
 
                     b.ToTable("FaceTemplates", (string)null);
                 });

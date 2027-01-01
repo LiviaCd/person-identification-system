@@ -110,6 +110,8 @@ public sealed class GetPersonTraceTests
 
     private sealed class FakeCameras(Camera[] cameras) : ICameraRepository
     {
+        public Task<IReadOnlyList<Camera>> GetAllOfAllOrganizationsAsync(CancellationToken cancellationToken) => GetAllAsync(cancellationToken);
+        public Task<Guid?> FindOrganizationAsync(Guid cameraId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<Camera?> GetByIdAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<Camera>> GetAllAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Camera>>(cameras);
         public Task<bool> NameExistsAsync(string name, Guid? exceptId, CancellationToken cancellationToken) => throw new NotSupportedException();

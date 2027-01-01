@@ -14,8 +14,14 @@ public sealed class UserRepository(AppDbContext dbContext) : IUserRepository
         return dbContext.Users.FirstOrDefaultAsync(u => u.UserName == normalized, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<User>> GetAllAsync(CancellationToken cancellationToken) =>
-        await dbContext.Users.OrderBy(u => u.UserName).ToListAsync(cancellationToken);
+    public async Task<IReadOnlyList<User>> GetAllAsync(Guid organizationId, CancellationToken cancellationToken) =>
+        await dbContext.Users
+            .Where(u => u.OrganizationId == organizationId)
+            .OrderBy(u => u.UserName)
+            .ToListAsync(cancellationToken);
+
+    public Task<bool> AnyWithRoleAsync(UserRole role, CancellationToken cancellationToken) =>
+        dbContext.Users.AnyAsync(u => u.Role == role, cancellationToken);
 
     public Task<bool> AnyAsync(CancellationToken cancellationToken) =>
         dbContext.Users.AnyAsync(cancellationToken);

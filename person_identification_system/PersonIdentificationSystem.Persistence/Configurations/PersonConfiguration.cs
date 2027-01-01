@@ -12,6 +12,8 @@ public sealed class PersonConfiguration : IEntityTypeConfiguration<Person>
 
         builder.HasKey(p => p.Id);
 
+        builder.HasIndex(p => new { p.OrganizationId, p.FullName });
+
         builder.Property(p => p.FullName)
             .HasMaxLength(200)
             .IsRequired();

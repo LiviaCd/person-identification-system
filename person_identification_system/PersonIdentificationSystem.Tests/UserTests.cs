@@ -29,6 +29,20 @@ public sealed class UserTests
     }
 
     [Fact]
+    public void AnAccountMadePlatformAdministratorLeavesItsOrganization()
+    {
+        var user = NewUser();
+        user.AssignTo(Guid.NewGuid());
+        var stamp = user.SecurityStamp;
+
+        user.MakePlatformAdministrator();
+
+        Assert.Equal(UserRole.PlatformAdministrator, user.Role);
+        Assert.Equal(Guid.Empty, user.OrganizationId);
+        Assert.NotEqual(stamp, user.SecurityStamp);
+    }
+
+    [Fact]
     public void DisablingAnAccountInvalidatesItsSignIns()
     {
         var user = NewUser();

@@ -1,12 +1,16 @@
+using PersonIdentificationSystem.Application.Common.Interfaces;
 using System.Text.Json;
 using PersonIdentificationSystem.Contracts.Alerts;
 using PersonIdentificationSystem.Contracts.Messaging;
 
 namespace PersonIdentificationSystem.Persistence.Outbox;
 
-public sealed class AlertOutbox(AppDbContext dbContext) : IAlertOutbox
+public sealed class AlertOutbox(AppDbContext dbContext, ICurrentOrganization organization) : IAlertOutbox
 {
-    public void Add(AlertSighting sighting) => Add(AlertQueue.SightingType, sighting);
+    public void Add(AlertSighting sighting) => Add(AlertQueue.SightingType, sighting with
+    {
+        OrganizationId = organization.Id ?? throw new InvalidOperationException("No organization."),
+    });
 
     public void Add(PersonDeleted deleted) => Add(AlertQueue.PersonDeletedType, deleted);
 

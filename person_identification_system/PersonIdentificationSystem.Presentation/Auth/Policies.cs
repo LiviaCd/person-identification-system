@@ -10,15 +10,19 @@ public static class Policies
     /// </summary>
     public const string Biometrics = nameof(Biometrics);
 
-    /// <summary>Accounts and server logs.</summary>
+    /// <summary>The accounts and cameras of one organization.</summary>
     public const string Administration = nameof(Administration);
+
+    /// <summary>Organizations, and the server logs, which cover all of them.</summary>
+    public const string PlatformAdministration = nameof(PlatformAdministration);
 
     public static string DisplayName(UserRole role) => role switch
     {
-        UserRole.Administrator => "Administrator",
+        UserRole.Administrator => "Company administrator",
         UserRole.Police => "Police",
         UserRole.MissingPersonsOrganization => "Missing persons organization",
         UserRole.CameraOperator => "Camera operator",
+        UserRole.PlatformAdministrator => "Administrator",
         _ => role.ToString(),
     };
 }

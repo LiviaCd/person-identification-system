@@ -1,3 +1,4 @@
+using PersonIdentificationSystem.Contracts.Organizations;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
@@ -32,7 +33,9 @@ var expected = Encoding.UTF8.GetBytes(apiKey);
 
 app.MapGet("/api/alerts", async (HttpRequest request, AlertRepository alerts, CancellationToken cancellationToken) =>
     CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(request.Headers["X-Api-Key"].ToString()), expected)
-        ? Results.Ok(await alerts.LatestAsync(cancellationToken))
+        ? Results.Ok(await alerts.LatestAsync(
+            Guid.TryParse(request.Headers[OrganizationHeader.Name], out var organizationId) ? organizationId : Guid.Empty,
+            cancellationToken))
         : Results.Unauthorized());
 
 app.Run();

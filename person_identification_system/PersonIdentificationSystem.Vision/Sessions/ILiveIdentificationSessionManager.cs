@@ -12,7 +12,10 @@ public interface ILiveIdentificationSessionManager
     /// Opens <paramref name="videoSource"/> and starts identifying in the background. Throws if the source cannot be opened.
     /// A camera that already has a running session, or is being opened, is not connected to again: that session is returned.
     /// </summary>
-    Guid StartSession(string videoSource, Guid? cameraId = null, string? label = null);
+    Guid StartSession(string videoSource, Guid? cameraId = null, string? label = null, Guid organizationId = default);
+
+    /// <summary>Whose session it is, or null if the id is unknown.</summary>
+    Guid? FindOrganization(Guid sessionId);
 
     /// <summary>The session that is running for this camera, or null when there is none.</summary>
     Guid? FindRunningSession(Guid cameraId);

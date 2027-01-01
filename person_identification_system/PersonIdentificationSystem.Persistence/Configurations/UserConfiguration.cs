@@ -11,6 +11,7 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.ToTable("Users");
 
         builder.HasKey(u => u.Id);
+        builder.Property(u => u.OrganizationId);
 
         builder.Property(u => u.UserName).HasMaxLength(50).IsRequired();
         builder.HasIndex(u => u.UserName).IsUnique();

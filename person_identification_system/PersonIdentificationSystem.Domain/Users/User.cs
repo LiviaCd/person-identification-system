@@ -9,6 +9,9 @@ public sealed class User : Entity
     private const int MaxFailedSignIns = 5;
     private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(5);
 
+    /// <summary>Empty for a platform administrator, who belongs to no organization.</summary>
+    public Guid OrganizationId { get; private set; }
+
     public string UserName { get; private set; }
 
     public string Institution { get; private set; }
@@ -64,6 +67,17 @@ public sealed class User : Entity
         }
 
         return new User(Normalize(userName), institution.Trim(), role, nowUtc);
+    }
+
+    public void AssignTo(Guid organizationId) =>
+        OrganizationId = Role == UserRole.PlatformAdministrator ? Guid.Empty : organizationId;
+
+    /// <summary>Takes the account out of its organization. Its sign-ins stop being accepted.</summary>
+    public void MakePlatformAdministrator()
+    {
+        Role = UserRole.PlatformAdministrator;
+        OrganizationId = Guid.Empty;
+        SecurityStamp = Guid.NewGuid();
     }
 
     public void SetPasswordHash(string passwordHash)

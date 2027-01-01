@@ -1,3 +1,5 @@
+using PersonIdentificationSystem.Contracts.Organizations;
+using PersonIdentificationSystem.Application.Common.Interfaces;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -7,7 +9,7 @@ using PersonIdentificationSystem.Contracts.Recognition;
 namespace PersonIdentificationSystem.Infrastructure.Recognition;
 
 /// <summary>The Recognition service, seen from the Dashboard.</summary>
-public sealed class HttpRecognitionService(HttpClient http, IOptions<RecognitionApiOptions> options) : IRecognitionService
+public sealed class HttpRecognitionService(HttpClient http, IOptions<RecognitionApiOptions> options, ICurrentOrganization organization) : IRecognitionService
 {
     public async Task<FaceMatch?> IdentifyPhotoAsync(Stream photo, CancellationToken cancellationToken) =>
         await SendAsync<FaceMatch>(HttpMethod.Post, RecognitionApi.IdentifyPhoto, await CopyAsync(photo, cancellationToken), cancellationToken);
@@ -43,10 +45,14 @@ public sealed class HttpRecognitionService(HttpClient http, IOptions<Recognition
             throw new RecognitionUnavailableException("Recognition:Url is not set.");
         }
 
+        var organizationId = organization.Id
+            ?? throw new InvalidOperationException("Recognition cannot be asked without knowing the organization.");
+
         try
         {
             using var request = new HttpRequestMessage(method, new Uri(new Uri(settings.Url), path)) { Content = content };
             request.Headers.Add(RecognitionApi.ApiKeyHeader, settings.ApiKey);
+            request.Headers.Add(OrganizationHeader.Name, organizationId.ToString());
             using var response = await http.SendAsync(request, cancellationToken);
             response.EnsureSuccessStatusCode();
             return response.StatusCode == HttpStatusCode.NoContent

@@ -1,3 +1,4 @@
+using PersonIdentificationSystem.Application.Common.Interfaces;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -11,6 +12,8 @@ public static class AuthSetup
     {
         services.AddMemoryCache();
         services.AddScoped<AccountService>();
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentOrganization, CurrentOrganization>();
 
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>
@@ -40,7 +43,8 @@ public static class AuthSetup
             // Anything not explicitly opened requires a signed-in user.
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
             .AddPolicy(Policies.Biometrics, policy => policy.RequireRole(nameof(UserRole.Police), nameof(UserRole.Administrator)))
-            .AddPolicy(Policies.Administration, policy => policy.RequireRole(nameof(UserRole.Administrator)));
+            .AddPolicy(Policies.Administration, policy => policy.RequireRole(nameof(UserRole.Administrator)))
+            .AddPolicy(Policies.PlatformAdministration, policy => policy.RequireRole(nameof(UserRole.PlatformAdministrator)));
 
         return services;
     }

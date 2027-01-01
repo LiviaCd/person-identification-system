@@ -46,7 +46,7 @@ public sealed class MonitoredCameraStarter(
                 await Task.Run(() =>
                 {
                     sessions.StopSessionsOfCamera(camera.Id); // clears a session that has ended
-                    sessions.StartSession(camera.Source, camera.Id, camera.Name);
+                    sessions.StartSession(camera.Source, camera.Id, camera.Name, camera.OrganizationId);
                 });
                 _retryAt.Remove(camera.Id);
                 logger.LogInformation("Watching camera {CameraId} ({Name})", camera.Id, camera.Name);

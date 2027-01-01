@@ -102,7 +102,7 @@ services:
     environment:
       ASPNETCORE_HTTP_PORTS: "8080"
       ConnectionStrings__Default: "Host=postgres;Database=pid_dashboard;Username=pid;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
-      # Creates the first administrator when there are no accounts. Set ADMIN_PASSWORD outside git.
+      # Creates the administrator (organizations and logs) when there is none. Set ADMIN_PASSWORD outside git.
       Auth__AdminPassword: "${ADMIN_PASSWORD:-}"
       RabbitMq__Host: rabbitmq
       RabbitMq__UserName: pid

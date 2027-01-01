@@ -1,3 +1,4 @@
+using PersonIdentificationSystem.Domain.Organizations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,6 +28,7 @@ public static class DependencyInjection
 
         services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 
+        services.AddScoped<IOrganizationRepository, OrganizationRepository>();
         services.AddScoped<IPersonRepository, PersonRepository>();
         services.AddScoped<ICameraRepository, CameraRepository>();
         services.AddScoped<IIdentificationAttemptRepository, IdentificationAttemptRepository>();

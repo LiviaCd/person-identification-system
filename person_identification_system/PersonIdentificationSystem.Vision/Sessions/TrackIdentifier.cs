@@ -20,16 +20,17 @@ public sealed class TrackIdentifier(
         AttemptLogThrottle throttle,
         string camera,
         Guid? cameraId,
+        Guid organizationId,
         CancellationToken cancellationToken)
     {
         FaceMatch match;
         string? name = null;
         try
         {
-            match = await identifier.IdentifyAsync(frame, request.Face, cancellationToken);
+            match = await identifier.IdentifyAsync(frame, request.Face, organizationId, cancellationToken);
             if (match.PersonId is { } id)
             {
-                name = await persons.GetNameAsync(id, cancellationToken);
+                name = await persons.GetNameAsync(id, organizationId, cancellationToken);
             }
         }
         catch (Exception ex) when (ex is RecognitionUnavailableException or DashboardUnavailableException)
@@ -52,7 +53,7 @@ public sealed class TrackIdentifier(
         // Record what the track now says, unless this result is still waiting for confirmation.
         if (request.Track.PersonId == personId && throttle.ShouldLog(personId, now))
         {
-            sightings.Add(new SightingRecorded(Guid.NewGuid(), personId, match.Confidence, now, camera, cameraId));
+            sightings.Add(new SightingRecorded(Guid.NewGuid(), personId, match.Confidence, now, camera, cameraId, organizationId));
         }
     }
 }

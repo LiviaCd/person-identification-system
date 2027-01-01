@@ -1,3 +1,4 @@
+using PersonIdentificationSystem.Application.Common.Interfaces;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
@@ -8,7 +9,7 @@ using PersonIdentificationSystem.Presentation.Auth;
 
 namespace PersonIdentificationSystem.Presentation.Pages.Users;
 
-public sealed class IndexModel(AccountService accounts, IUserRepository users) : PageModel
+public sealed class IndexModel(AccountService accounts, IUserRepository users, ICurrentOrganization organization) : PageModel
 {
     [BindProperty]
     public NewUserInput NewUser { get; set; } = new();
@@ -21,12 +22,18 @@ public sealed class IndexModel(AccountService accounts, IUserRepository users) :
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
+        // Platform administrators are not made by the administrator of an organization.
+        if (NewUser.Role == UserRole.PlatformAdministrator)
+        {
+            return Forbid();
+        }
+
         if (ModelState.IsValid)
         {
             try
             {
                 await accounts.CreateAsync(
-                    NewUser.UserName, NewUser.Password, NewUser.Institution, NewUser.Role, cancellationToken);
+                    NewUser.UserName, NewUser.Password, NewUser.Institution, NewUser.Role, organization.Id!.Value, cancellationToken);
                 return RedirectToPage();
             }
             catch (DomainException ex)
@@ -44,14 +51,14 @@ public sealed class IndexModel(AccountService accounts, IUserRepository users) :
         // An administrator cannot lock themselves out.
         if (id != CurrentUserId)
         {
-            await accounts.SetActiveAsync(id, isActive, cancellationToken);
+            await accounts.SetActiveAsync(id, isActive, organization.Id!.Value, cancellationToken);
         }
 
         return RedirectToPage();
     }
 
     private async Task LoadAsync(CancellationToken cancellationToken) =>
-        Accounts = await users.GetAllAsync(cancellationToken);
+        Accounts = await users.GetAllAsync(organization.Id!.Value, cancellationToken);
 
     public sealed class NewUserInput
     {

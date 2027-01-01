@@ -9,9 +9,9 @@ public sealed class RecognitionService(
     IFaceEmbedder embedder,
     IFaceTemplateRepository templates,
     IUnitOfWork unitOfWork,
-    TimeProvider clock) : IRecognitionService
+    TimeProvider clock)
 {
-    public async Task<FaceMatch> IdentifyAsync(RawImageFrame frame, DetectedFace face, CancellationToken cancellationToken)
+    public async Task<FaceMatch> IdentifyAsync(Guid organizationId, RawImageFrame frame, DetectedFace face, CancellationToken cancellationToken)
     {
         var embedding = await embedder.GenerateEmbeddingAsync(frame, face, cancellationToken);
 
@@ -19,16 +19,16 @@ public sealed class RecognitionService(
         // opening a database connection with a cancelled token makes EF Core log an error.
         cancellationToken.ThrowIfCancellationRequested();
 
-        return await MatchAsync(embedding, cancellationToken);
+        return await MatchAsync(organizationId, embedding, cancellationToken);
     }
 
-    public async Task<FaceMatch?> IdentifyPhotoAsync(Stream photo, CancellationToken cancellationToken)
+    public async Task<FaceMatch?> IdentifyPhotoAsync(Guid organizationId, Stream photo, CancellationToken cancellationToken)
     {
         var extraction = await embedder.ExtractEmbeddingAsync(photo, cancellationToken);
-        return extraction.FaceDetected ? await MatchAsync(extraction.Embedding!, cancellationToken) : null;
+        return extraction.FaceDetected ? await MatchAsync(organizationId, extraction.Embedding!, cancellationToken) : null;
     }
 
-    public async Task<EnrolledFace?> EnrollAsync(Guid personId, Stream photo, CancellationToken cancellationToken)
+    public async Task<EnrolledFace?> EnrollAsync(Guid organizationId, Guid personId, Stream photo, CancellationToken cancellationToken)
     {
         var extraction = await embedder.ExtractEmbeddingAsync(photo, cancellationToken);
         if (!extraction.FaceDetected)
@@ -37,7 +37,7 @@ public sealed class RecognitionService(
         }
 
         var template = FaceTemplate.Create(
-            personId, FaceEmbedding.Create(extraction.Embedding!), clock.GetUtcNow(), extraction.Thumbnail);
+            organizationId, personId, FaceEmbedding.Create(extraction.Embedding!), clock.GetUtcNow(), extraction.Thumbnail);
         templates.Add(template);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -45,13 +45,13 @@ public sealed class RecognitionService(
     }
 
     public async Task<IReadOnlyList<EnrolledFace>> GetFacesAsync(
-        IReadOnlyCollection<Guid> personIds, CancellationToken cancellationToken) =>
-        (await templates.GetByPersonsAsync(personIds, cancellationToken)).Select(ToEnrolledFace).ToList();
+        Guid organizationId, IReadOnlyCollection<Guid> personIds, CancellationToken cancellationToken) =>
+        (await templates.GetByPersonsAsync(organizationId, personIds, cancellationToken)).Select(ToEnrolledFace).ToList();
 
-    public async Task RemoveFaceAsync(Guid personId, Guid templateId, CancellationToken cancellationToken)
+    public async Task RemoveFaceAsync(Guid organizationId, Guid personId, Guid templateId, CancellationToken cancellationToken)
     {
         // Looked up among this person's faces, so an id of someone else's face deletes nothing.
-        var templatesOfPerson = await templates.GetByPersonsAsync([personId], cancellationToken);
+        var templatesOfPerson = await templates.GetByPersonsAsync(organizationId, [personId], cancellationToken);
         if (templatesOfPerson.FirstOrDefault(t => t.Id == templateId) is { } template)
         {
             templates.Remove(template);
@@ -59,9 +59,9 @@ public sealed class RecognitionService(
         }
     }
 
-    public async Task RemovePersonAsync(Guid personId, CancellationToken cancellationToken)
+    public async Task RemovePersonAsync(Guid organizationId, Guid personId, CancellationToken cancellationToken)
     {
-        foreach (var template in await templates.GetByPersonsAsync([personId], cancellationToken))
+        foreach (var template in await templates.GetByPersonsAsync(organizationId, [personId], cancellationToken))
         {
             templates.Remove(template);
         }
@@ -69,10 +69,10 @@ public sealed class RecognitionService(
         await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task<FaceMatch> MatchAsync(float[] embedding, CancellationToken cancellationToken)
+    private async Task<FaceMatch> MatchAsync(Guid organizationId, float[] embedding, CancellationToken cancellationToken)
     {
         var match = FaceMatcher.FindBestMatch(
-            FaceEmbedding.Create(embedding), await templates.GetAllAsync(cancellationToken));
+            FaceEmbedding.Create(embedding), await templates.GetAllAsync(organizationId, cancellationToken));
         return new FaceMatch(match.PersonId, match.Confidence);
     }
 

@@ -49,6 +49,9 @@ namespace PersonIdentificationSystem.Alerts.Migrations
                     b.Property<DateTimeOffset>("LastSeenAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("PersonId")
                         .HasColumnType("uuid");
 
@@ -68,6 +71,8 @@ namespace PersonIdentificationSystem.Alerts.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CaseId", "LastSeenAt");
+
+                    b.HasIndex("OrganizationId", "LastSeenAt");
 
                     b.ToTable("Alerts");
                 });

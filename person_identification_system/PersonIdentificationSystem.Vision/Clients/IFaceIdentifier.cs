@@ -4,5 +4,5 @@ namespace PersonIdentificationSystem.Vision.Clients;
 
 public interface IFaceIdentifier
 {
-    Task<FaceMatch> IdentifyAsync(RawImageFrame frame, DetectedFace face, CancellationToken cancellationToken);
+    Task<FaceMatch> IdentifyAsync(RawImageFrame frame, DetectedFace face, Guid organizationId, CancellationToken cancellationToken);
 }

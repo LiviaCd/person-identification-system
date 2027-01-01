@@ -1,3 +1,5 @@
+using PersonIdentificationSystem.Contracts.Organizations;
+using PersonIdentificationSystem.Application.Common.Interfaces;
 using Microsoft.Extensions.Options;
 using PersonIdentificationSystem.Contracts.Vision;
 using PersonIdentificationSystem.Infrastructure.Video;
@@ -43,6 +45,8 @@ public static class LiveEndpoints
 
             using var request = new HttpRequestMessage(new HttpMethod(context.Request.Method), new Uri(new Uri(options.Url), path));
             request.Headers.Add(DashboardApi.ApiKeyHeader, options.ApiKey);
+            // Set here from the signed-in user, never taken from the browser.
+            request.Headers.Add(OrganizationHeader.Name, services.GetRequiredService<ICurrentOrganization>().Id?.ToString() ?? string.Empty);
             if (HttpMethods.IsPost(context.Request.Method))
             {
                 request.Content = new StreamContent(context.Request.Body);

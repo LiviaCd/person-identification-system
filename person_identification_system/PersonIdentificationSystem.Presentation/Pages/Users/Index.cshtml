@@ -10,7 +10,7 @@
     <div class="page__header">
         <div>
             <h1 class="page__title">Users</h1>
-            <p class="page__subtitle">Accounts of the institutions that use the system.</p>
+            <p class="page__subtitle">Accounts of your organization.</p>
         </div>
     </div>
 
@@ -37,7 +37,7 @@
                 <div class="field">
                     <label class="field__label" asp-for="NewUser.Role"></label>
                     <select class="input" asp-for="NewUser.Role">
-                        @foreach (var role in Enum.GetValues<UserRole>())
+                        @foreach (var role in Enum.GetValues<UserRole>().Where(r => r != UserRole.PlatformAdministrator))
                         {
                             <option value="@role">@Policies.DisplayName(role)</option>
                         }

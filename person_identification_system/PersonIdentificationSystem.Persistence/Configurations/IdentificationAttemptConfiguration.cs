@@ -25,7 +25,7 @@ public sealed class IdentificationAttemptConfiguration : IEntityTypeConfiguratio
 
         builder.Property(a => a.CameraId);
 
-        builder.HasIndex(a => a.AttemptedAtUtc);
+        builder.HasIndex(a => new { a.OrganizationId, a.AttemptedAtUtc });
 
         builder.HasIndex(a => new { a.MatchedPersonId, a.AttemptedAtUtc });
     }

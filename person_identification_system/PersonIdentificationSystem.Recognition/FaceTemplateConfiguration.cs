@@ -17,6 +17,9 @@ public sealed class FaceTemplateConfiguration : IEntityTypeConfiguration<FaceTem
         builder.Property(f => f.PersonId)
             .IsRequired();
 
+        builder.Property(f => f.OrganizationId);
+        builder.HasIndex(f => f.OrganizationId);
+
         builder.Property(f => f.CreatedAtUtc)
             .IsRequired();
 

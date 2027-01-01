@@ -124,6 +124,7 @@ public sealed class MonitoredCameraTests
 
     private sealed class FakeSessions : ILiveIdentificationSessionManager
     {
+        public Guid? FindOrganization(Guid sessionId) => null;
         public Guid? Running { get; set; }
         public bool Fail { get; set; }
         public int Attempts { get; private set; }
@@ -139,7 +140,7 @@ public sealed class MonitoredCameraTests
             return 0;
         }
 
-        public Guid StartSession(string videoSource, Guid? cameraId = null, string? label = null)
+        public Guid StartSession(string videoSource, Guid? cameraId = null, string? label = null, Guid organizationId = default)
         {
             Attempts++;
             if (Fail)

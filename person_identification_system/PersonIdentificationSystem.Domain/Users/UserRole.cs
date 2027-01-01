@@ -6,4 +6,7 @@ public enum UserRole
     Police = 2,
     MissingPersonsOrganization = 3,
     CameraOperator = 4,
+
+    /// <summary>Creates organizations. Sees no persons, cameras or history.</summary>
+    PlatformAdministrator = 5,
 }

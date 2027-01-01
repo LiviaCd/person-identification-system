@@ -16,7 +16,7 @@ public sealed class OutboxTests : IDisposable
     public OutboxTests()
     {
         _connection.Open();
-        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
+        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options, new FakeOrganization());
         _db.Database.EnsureCreated();
     }
 
@@ -32,7 +32,7 @@ public sealed class OutboxTests : IDisposable
     [Fact]
     public async Task AMessageExistsOnlyOnceTheCallerSaves()
     {
-        new AlertOutbox(_db).Add(new PersonDeleted(Guid.NewGuid()));
+        new AlertOutbox(_db, new FakeOrganization()).Add(new PersonDeleted(Guid.NewGuid()));
         Assert.Empty(await Pending());
 
         await _db.SaveChangesAsync();
@@ -43,7 +43,7 @@ public sealed class OutboxTests : IDisposable
     [Fact]
     public async Task ADeliveredMessageIsNotPendingAnyMore()
     {
-        new AlertOutbox(_db).Add(new PersonDeleted(Guid.NewGuid()));
+        new AlertOutbox(_db, new FakeOrganization()).Add(new PersonDeleted(Guid.NewGuid()));
         await _db.SaveChangesAsync();
 
         await new OutboxStore(_db).RemoveAsync(Assert.Single(await Pending()).Id, CancellationToken.None);

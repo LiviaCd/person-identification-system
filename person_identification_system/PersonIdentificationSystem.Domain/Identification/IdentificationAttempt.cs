@@ -1,3 +1,4 @@
+using PersonIdentificationSystem.Domain.Organizations;
 using PersonIdentificationSystem.Domain.Common;
 
 namespace PersonIdentificationSystem.Domain.Identification;
@@ -7,8 +8,10 @@ namespace PersonIdentificationSystem.Domain.Identification;
 /// matched the submitted face, and how confident the match was. Kept for
 /// traceability; it does not store the submitted image.
 /// </summary>
-public sealed class IdentificationAttempt : Entity
+public sealed class IdentificationAttempt : Entity, IOrganizationOwned
 {
+    public Guid OrganizationId { get; private set; }
+
     public Guid? MatchedPersonId { get; private set; }
 
     public double? Confidence { get; private set; }

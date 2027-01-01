@@ -12,6 +12,7 @@ public sealed class CaseFileConfiguration : IEntityTypeConfiguration<CaseFile>
         builder.ToTable("CaseFiles");
 
         builder.HasKey(c => c.Id);
+        builder.Property(c => c.OrganizationId);
 
         // The properties are set only at creation, so they are listed for EF to map them.
         builder.Property(c => c.Type);

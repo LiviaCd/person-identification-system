@@ -154,6 +154,8 @@ public sealed class CameraCommandTests
 
     private sealed class FakeCameras : ICameraRepository
     {
+        public Task<IReadOnlyList<Camera>> GetAllOfAllOrganizationsAsync(CancellationToken cancellationToken) => GetAllAsync(cancellationToken);
+        public Task<Guid?> FindOrganizationAsync(Guid cameraId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public List<Camera> Items { get; } = [];
 
         public Task<Camera?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>

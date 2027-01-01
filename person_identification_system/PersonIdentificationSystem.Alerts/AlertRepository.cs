@@ -1,3 +1,4 @@
+using PersonIdentificationSystem.Domain.Organizations;
 using Microsoft.EntityFrameworkCore;
 using PersonIdentificationSystem.Contracts.Alerts;
 
@@ -13,6 +14,8 @@ public sealed class AlertRepository(AlertsDbContext db)
     public async Task RecordAsync(AlertSighting sighting, CancellationToken cancellationToken)
     {
         var person = sighting.Person;
+        // A message sent before there were organizations has none.
+        var organizationId = sighting.OrganizationId == Guid.Empty ? Organization.DefaultId : sighting.OrganizationId;
         var at = ToDatabaseTime(person.At);
         foreach (var activeCase in sighting.Cases)
         {
@@ -37,6 +40,7 @@ public sealed class AlertRepository(AlertsDbContext db)
 
             db.Alerts.Add(new StoredAlert
             {
+                OrganizationId = organizationId,
                 CaseId = activeCase.CaseId,
                 Type = activeCase.Type,
                 ReferenceNumber = activeCase.ReferenceNumber,
@@ -68,9 +72,10 @@ public sealed class AlertRepository(AlertsDbContext db)
         db.Alerts.Where(a => a.PersonId == personId).ExecuteDeleteAsync(cancellationToken);
 
     /// <summary>The alerts, most recently seen first.</summary>
-    public async Task<IReadOnlyList<CaseAlert>> LatestAsync(CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<CaseAlert>> LatestAsync(Guid organizationId, CancellationToken cancellationToken) =>
         await db.Alerts
             .AsNoTracking()
+            .Where(a => a.OrganizationId == organizationId)
             .OrderByDescending(a => a.LastSeenAt)
             .Take(Shown)
             .Select(a => new CaseAlert(

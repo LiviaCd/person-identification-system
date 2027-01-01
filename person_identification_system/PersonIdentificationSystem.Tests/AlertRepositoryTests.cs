@@ -35,7 +35,7 @@ public sealed class AlertRepositoryTests : IDisposable
         new AlertSighting(new PersonIdentified(Person, "Test", 0.7, Now.AddSeconds(seconds), "Live video", camera), [Case]),
         CancellationToken.None);
 
-    private Task<IReadOnlyList<CaseAlert>> Latest() => _alerts.LatestAsync(CancellationToken.None);
+    private Task<IReadOnlyList<CaseAlert>> Latest() => _alerts.LatestAsync(PersonIdentificationSystem.Domain.Organizations.Organization.DefaultId, CancellationToken.None);
 
     [Fact]
     public async Task RepeatedSightingsMakeOneAlert()

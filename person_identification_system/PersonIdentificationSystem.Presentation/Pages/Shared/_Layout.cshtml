@@ -6,6 +6,7 @@
     var signedIn = User.Identity?.IsAuthenticated == true;
     var isAdmin = User.IsInRole("Administrator");
     var canSeeRecords = User.IsInRole("Police") || isAdmin;
+    var isPlatformAdmin = User.IsInRole("PlatformAdministrator");
 
     var userName = User.Identity?.Name ?? "";
     var userRole = User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value ?? "";
@@ -45,7 +46,7 @@
                 Dashboard
             </a>
 
-            @if (signedIn)
+            @if (signedIn && !isPlatformAdmin)
             {
                 <div class="sidebar__group">
                     <div class="sidebar__heading">Monitor</div>
@@ -101,6 +102,17 @@
                     <a class="@IsActive("/Users")" asp-page="/Users/Index">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0" /></svg>
                         Users
+                    </a>
+                </div>
+            }
+
+            @if (isPlatformAdmin)
+            {
+                <div class="sidebar__group">
+                    <div class="sidebar__heading">Platform</div>
+                    <a class="@IsActive("/Organizations")" asp-page="/Organizations/Index">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M3 21h18M8 8h3M8 12h3M8 16h3" /></svg>
+                        Organizations
                     </a>
                     <a class="@IsActive("/Logs")" asp-page="/Logs/Index">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5" /></svg>

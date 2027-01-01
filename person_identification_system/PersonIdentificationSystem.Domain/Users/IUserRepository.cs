@@ -6,7 +6,10 @@ public interface IUserRepository
 
     Task<User?> GetByUserNameAsync(string userName, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<User>> GetAllAsync(CancellationToken cancellationToken);
+    /// <summary>The accounts of one organization.</summary>
+    Task<IReadOnlyList<User>> GetAllAsync(Guid organizationId, CancellationToken cancellationToken);
+
+    Task<bool> AnyWithRoleAsync(UserRole role, CancellationToken cancellationToken);
 
     Task<bool> AnyAsync(CancellationToken cancellationToken);
 

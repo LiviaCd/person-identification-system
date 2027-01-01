@@ -1,3 +1,4 @@
+using PersonIdentificationSystem.Contracts.Organizations;
 using PersonIdentificationSystem.Vision.Cameras;
 
 namespace PersonIdentificationSystem.Vision;
@@ -8,14 +9,35 @@ public static class LiveSessionEndpoints
     {
         var group = app.MapGroup("/api/live-sessions");
 
-        group.MapPost("/", (StartLiveSessionRequest request, ILiveIdentificationSessionManager manager, ICameraRegistry cameras) =>
+        // A session is reached only by its own organization; to anyone else it does not exist.
+        group.AddEndpointFilter(async (context, next) =>
         {
+            var request = context.HttpContext.Request;
+            if (Organization(request) is not { } organizationId)
+            {
+                return Results.Problem(title: "Say which organization is asking.", statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            if (request.RouteValues.TryGetValue("id", out var value)
+                && Guid.TryParse(value?.ToString(), out var sessionId)
+                && context.HttpContext.RequestServices.GetRequiredService<ILiveIdentificationSessionManager>()
+                    .FindOrganization(sessionId) != organizationId)
+            {
+                return Results.NotFound();
+            }
+
+            return await next(context);
+        });
+
+        group.MapPost("/", (StartLiveSessionRequest request, HttpRequest http, ILiveIdentificationSessionManager manager, ICameraRegistry cameras) =>
+        {
+            var organizationId = Organization(http)!.Value;
             var source = request.VideoSource;
             string? label = null;
 
             if (request.CameraId is { } cameraId)
             {
-                if (cameras.Find(cameraId) is not { } camera)
+                if (cameras.Find(cameraId) is not { } camera || camera.OrganizationId != organizationId)
                 {
                     return Results.Problem(title: "Vision does not know this camera.", statusCode: StatusCodes.Status404NotFound);
                 }
@@ -37,7 +59,7 @@ public static class LiveSessionEndpoints
 
             try
             {
-                var sessionId = manager.StartSession(source, request.CameraId, label);
+                var sessionId = manager.StartSession(source, request.CameraId, label, organizationId);
                 return Results.Created($"/api/live-sessions/{sessionId}/snapshot", new { sessionId });
             }
             catch (VideoSourceNotAvailableException ex)
@@ -95,4 +117,7 @@ public static class LiveSessionEndpoints
             }
         });
     }
+
+    private static Guid? Organization(HttpRequest request) =>
+        Guid.TryParse(request.Headers[OrganizationHeader.Name], out var id) && id != Guid.Empty ? id : null;
 }

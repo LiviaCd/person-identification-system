@@ -63,6 +63,9 @@ namespace PersonIdentificationSystem.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -73,7 +76,7 @@ namespace PersonIdentificationSystem.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Name")
+                    b.HasIndex("OrganizationId", "Name")
                         .IsUnique();
 
                     b.ToTable("Cameras", (string)null);
@@ -103,6 +106,9 @@ namespace PersonIdentificationSystem.Persistence.Migrations
                     b.Property<string>("LastSeenLocation")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("PersonId")
                         .HasColumnType("uuid");
@@ -146,6 +152,9 @@ namespace PersonIdentificationSystem.Persistence.Migrations
                     b.Property<Guid?>("MatchedPersonId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Outcome")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -153,11 +162,41 @@ namespace PersonIdentificationSystem.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AttemptedAtUtc");
-
                     b.HasIndex("MatchedPersonId", "AttemptedAtUtc");
 
+                    b.HasIndex("OrganizationId", "AttemptedAtUtc");
+
                     b.ToTable("IdentificationAttempts", (string)null);
+                });
+
+            modelBuilder.Entity("PersonIdentificationSystem.Domain.Organizations.Organization", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Organizations", (string)null);
                 });
 
             modelBuilder.Entity("PersonIdentificationSystem.Domain.Persons.Person", b =>
@@ -189,7 +228,12 @@ namespace PersonIdentificationSystem.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId", "FullName");
 
                     b.ToTable("Persons", (string)null);
                 });
@@ -216,6 +260,9 @@ namespace PersonIdentificationSystem.Persistence.Migrations
 
                     b.Property<DateTimeOffset?>("LockedUntilUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()

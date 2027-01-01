@@ -1,3 +1,4 @@
+using PersonIdentificationSystem.Domain.Organizations;
 using PersonIdentificationSystem.Domain.Common;
 
 namespace PersonIdentificationSystem.Domain.Cases;
@@ -6,8 +7,10 @@ namespace PersonIdentificationSystem.Domain.Cases;
 /// Why a person is being searched for. Created only through
 /// <see cref="Patterns.Creational.Builder.CaseFileBuilder"/>, which checks the rules.
 /// </summary>
-public sealed class CaseFile : Entity
+public sealed class CaseFile : Entity, IOrganizationOwned
 {
+    public Guid OrganizationId { get; private set; }
+
     public Guid PersonId { get; internal init; }
 
     public CaseType Type { get; internal init; }

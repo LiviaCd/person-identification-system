@@ -18,7 +18,7 @@ public sealed class PersonSearchTests : IDisposable
     public PersonSearchTests()
     {
         _connection.Open();
-        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
+        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options, new FakeOrganization());
         _db.Database.EnsureCreated();
         _persons = new PersonRepository(_db);
 

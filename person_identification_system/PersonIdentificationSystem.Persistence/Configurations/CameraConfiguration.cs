@@ -25,6 +25,6 @@ public sealed class CameraConfiguration : IEntityTypeConfiguration<Camera>
         builder.Ignore(c => c.Label);
         builder.Ignore(c => c.HasCredentials);
 
-        builder.HasIndex(c => c.Name).IsUnique();
+        builder.HasIndex(c => new { c.OrganizationId, c.Name }).IsUnique();
     }
 }
